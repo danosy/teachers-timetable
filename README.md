@@ -1,20 +1,32 @@
-# מערכת שיבוץ שיעורים
+# School timetable: special lesson assignment
 
-ממשק למורים לשיבוץ תלמידים לשיעורים מיוחדים. כל תלמיד יכול להיות בשיעור מיוחד אחד בלבד בכל משבצת זמן.
+A web page where teachers assign students to special lessons. Each student can be in only one special lesson per time slot.
 
-## איך זה בנוי
-- `index.html`: הממשק. מתארח ב-GitHub Pages, וזה הקישור שנותנים למורים.
-- `server/`: קוד השרת ב-Google Apps Script, שמחובר לגיליון Google Sheets שבו נשמרים הנתונים.
+**Teacher link:** https://danosy.github.io/teachers-timetable/
 
-הדף שולח בקשות לכתובת ה-Web App של Apps Script (קבוע `API_URL` ב-`index.html`).
-הבקשות לא נושאות את חשבונות הגוגל של הדפדפן, ולכן הדף עובד גם כשמחוברים לכמה חשבונות.
+## How it works
+- `index.html`: the teacher interface, hosted on GitHub Pages. This is the link you give to teachers.
+- `server/`: the Google Apps Script code. It is attached to the Google Sheets spreadsheet where all the data is stored.
 
-## עדכון קוד השרת
-1. ב-`server/`: יוצרים `.clasp.json` עם ה-scriptId של הפרויקט ו-`"rootDir": "."`.
-2. אחרי שינוי ב-`index.html`, מעתיקים אותו גם ל-`server/PageHtml.gs` (בין הגרשיים ההפוכים).
-3. `clasp push --force`
-4. `clasp update-deployment <deploymentId>` כדי שהכתובת הקיימת תקבל את הקוד החדש.
+The page sends its requests to the Apps Script web app address (the `API_URL` constant in `index.html`).
+These requests don't carry the browser's Google sign-ins, so the page works even when the browser is signed in to several Google accounts.
+No passwords or student data are stored in this repository. Everything stays in the spreadsheet.
 
-## ניהול
-בגיליון, בתפריט "מערכת שעות": הקמת הגיליון, הוספת מורה / איפוס סיסמה, נתוני דוגמה.
-בלשונית Settings: AssignmentOpen = "כן" או "לא" (פתיחה וסגירה של השיבוץ).
+## Managing the system (in the spreadsheet)
+The spreadsheet has a "מערכת שעות" menu:
+- **הקמת הגיליון (פעם ראשונה)**: creates the tabs. Run once.
+- **הוספת מורה / איפוס סיסמה**: adds a teacher or resets a password. Run once per teacher.
+- **הוספת נתוני דוגמה**: adds sample data, for testing only.
+- **הקמה מהירה לבדיקה**: creates a `test` teacher with a random password, plus sample data.
+
+To open or close assignment: on the Settings tab, set `AssignmentOpen` to "כן" (open) or "לא" (view only).
+
+Before real use, delete the sample rows and the `test` teacher.
+
+## Updating the server code
+1. In `server/`, create `.clasp.json` with the project's scriptId and `"rootDir": "."`.
+2. After changing `index.html`, copy it into `server/PageHtml.gs` too (between the backticks).
+3. Run `clasp push --force`.
+4. Run `clasp update-deployment <deploymentId>` so the existing web app address gets the new code.
+
+Changes to `index.html` alone only need a push to this repository. GitHub Pages updates within a minute or two.
