@@ -5,121 +5,205 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>מערכת שיבוץ שיעורים</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
     :root {
-      --color-background: #f4f6f9;
+      --color-background: #f4f2fb;
       --color-surface: #ffffff;
-      --color-border: #d9dee7;
-      --color-text: #1f2933;
-      --color-muted: #6b7684;
-      --color-primary: #2463eb;
-      --color-primary-dark: #1b4fc0;
-      --color-special: #fff4d6;
-      --color-special-border: #e8b931;
-      --color-danger: #c62828;
-      --color-success: #2e7d32;
-      --color-disabled: #eef0f3;
+      --color-border: #e6e2f3;
+      --color-text: #1e1b3a;
+      --color-muted: #6e6a8a;
+      --color-primary: #5b47e0;
+      --color-primary-dark: #4532c4;
+      --color-primary-soft: #eeebff;
+      --color-accent: #ff8a4c;
+      --color-special: #fff6e5;
+      --color-special-border: #f5b748;
+      --color-danger: #d93a4a;
+      --color-danger-soft: #fdecee;
+      --color-success: #15996b;
+      --color-success-soft: #e3f7ef;
+      --color-disabled: #f1eff8;
+      --shadow-card: 0 1px 2px rgba(30, 27, 58, 0.04), 0 8px 24px rgba(30, 27, 58, 0.06);
+      --shadow-raised: 0 10px 30px rgba(91, 71, 224, 0.18);
+      --radius: 16px;
     }
     * { box-sizing: border-box; }
     [hidden] { display: none !important; }
     body {
       margin: 0;
-      font-family: "Segoe UI", Arial, sans-serif;
-      background: var(--color-background);
+      font-family: "Rubik", "Segoe UI", Arial, sans-serif;
+      background:
+        radial-gradient(1200px 500px at 100% -10%, #e7e1ff 0%, transparent 60%),
+        radial-gradient(900px 400px at -10% 0%, #ffe9dc 0%, transparent 55%),
+        var(--color-background);
+      background-attachment: fixed;
       color: var(--color-text);
       font-size: 15px;
+      line-height: 1.5;
       text-align: right;
+      min-height: 100vh;
     }
-    h1 { font-size: 22px; margin: 0 0 16px; }
-    h2 { font-size: 18px; margin: 0 0 12px; }
-    h3 { font-size: 15px; margin: 0 0 8px; }
+    h1 { font-size: 26px; margin: 0 0 6px; font-weight: 700; letter-spacing: -0.3px; }
+    h2 { font-size: 20px; margin: 0 0 12px; font-weight: 600; }
+    h3 { font-size: 15px; margin: 18px 0 8px; font-weight: 600; color: var(--color-muted); }
     button, select, input {
       font: inherit;
-      border-radius: 6px;
-      border: 1px solid var(--color-border);
-      padding: 7px 12px;
+      border-radius: 10px;
+      border: 1.5px solid var(--color-border);
+      padding: 9px 14px;
+      transition: background 0.15s, border-color 0.15s, box-shadow 0.15s, transform 0.1s, color 0.15s;
     }
     button {
       background: var(--color-primary);
       border-color: var(--color-primary);
       color: #ffffff;
       cursor: pointer;
+      font-weight: 500;
     }
-    button:hover:not(:disabled) { background: var(--color-primary-dark); }
-    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    button:hover:not(:disabled) { background: var(--color-primary-dark); border-color: var(--color-primary-dark); }
+    button:active:not(:disabled) { transform: translateY(1px); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
     button.secondary { background: var(--color-surface); color: var(--color-text); border-color: var(--color-border); }
-    button.secondary:hover:not(:disabled) { background: var(--color-disabled); }
-    button.danger { background: var(--color-surface); color: var(--color-danger); border-color: var(--color-danger); padding: 3px 9px; font-size: 13px; }
-    button.danger:hover:not(:disabled) { background: #fdecec; }
-    button.small { padding: 3px 10px; font-size: 13px; }
+    button.secondary:hover:not(:disabled) { background: var(--color-primary-soft); border-color: #d6cffc; }
+    button.danger { background: transparent; color: var(--color-danger); border-color: transparent; padding: 4px 10px; font-size: 13px; }
+    button.danger:hover:not(:disabled) { background: var(--color-danger-soft); border-color: var(--color-danger-soft); }
+    button.small { padding: 5px 14px; font-size: 13px; border-radius: 999px; }
     select, input { background: var(--color-surface); color: var(--color-text); }
-    label { display: block; margin-bottom: 12px; }
-    label > input, label > select { display: block; width: 100%; margin-top: 4px; }
+    select:focus, input:focus, button:focus-visible { outline: none; border-color: var(--color-primary); box-shadow: 0 0 0 4px rgba(91, 71, 224, 0.15); }
+    label { display: block; margin-bottom: 14px; font-size: 13px; font-weight: 500; color: var(--color-muted); }
+    label > input, label > select { display: block; width: 100%; margin-top: 6px; font-size: 15px; font-weight: 400; color: var(--color-text); }
 
-    .card { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 10px; padding: 18px; }
-    .login-card { max-width: 380px; margin: 60px auto; }
-    .error { color: var(--color-danger); min-height: 20px; margin: 8px 0 0; }
+    .card { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius); padding: 22px; box-shadow: var(--shadow-card); }
 
+    /* ── כניסה ── */
+    .login-card { max-width: 400px; margin: 9vh auto 40px; padding: 34px 32px 26px; text-align: center; }
+    .login-card form { text-align: right; margin-top: 22px; }
+    .login-card button[type=submit] { width: 100%; padding: 12px; font-size: 16px; box-shadow: var(--shadow-raised); }
+    .login-logo {
+      width: 68px; height: 68px; margin: 0 auto 16px; border-radius: 20px;
+      display: flex; align-items: center; justify-content: center;
+      background: linear-gradient(135deg, #7a5cff, #5b47e0 55%, #ff8a4c);
+      box-shadow: var(--shadow-raised); color: #fff;
+    }
+    .login-subtitle { color: var(--color-muted); margin: 0; }
+    .error { color: var(--color-danger); min-height: 20px; margin: 10px 0 0; font-size: 14px; text-align: center; }
+
+    /* ── סרגל עליון ── */
     .top-bar {
       display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
-      background: var(--color-surface); border-bottom: 1px solid var(--color-border); padding: 10px 18px;
+      background: linear-gradient(110deg, #4a36d1 0%, #6a4df0 55%, #8a5cf5 100%);
+      color: #ffffff; padding: 14px 24px;
+      box-shadow: 0 4px 20px rgba(74, 54, 209, 0.25);
     }
-    .top-bar .title { font-weight: 700; font-size: 17px; }
+    .top-bar .brand { display: flex; align-items: center; gap: 10px; }
+    .top-bar .brand-icon { width: 36px; height: 36px; border-radius: 11px; background: rgba(255,255,255,0.18); display: flex; align-items: center; justify-content: center; }
+    .top-bar .title { font-weight: 700; font-size: 18px; }
     .top-bar .spacer { flex: 1; }
-    .top-bar .teacher-name { color: var(--color-muted); }
+    .top-bar .teacher-name { display: flex; align-items: center; gap: 8px; color: rgba(255,255,255,0.92); font-weight: 500; }
+    .top-bar .teacher-name::before {
+      content: attr(data-initial); width: 30px; height: 30px; border-radius: 50%;
+      background: var(--color-accent); color: #fff; display: inline-flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600;
+    }
+    .top-bar .teacher-name:empty::before { display: none; }
+    .top-bar button.secondary { background: rgba(255,255,255,0.14); border-color: rgba(255,255,255,0.25); color: #fff; }
+    .top-bar button.secondary:hover:not(:disabled) { background: rgba(255,255,255,0.26); border-color: rgba(255,255,255,0.4); }
 
-    .banner { background: #fdecec; color: var(--color-danger); padding: 8px 18px; border-bottom: 1px solid #f3c1c1; }
-    .tabs { display: flex; gap: 4px; padding: 12px 18px 0; flex-wrap: wrap; }
-    .tabs button { background: transparent; color: var(--color-muted); border: none; border-bottom: 3px solid transparent; border-radius: 0; padding: 8px 14px; }
-    .tabs button:hover { background: transparent; color: var(--color-text); }
-    .tabs button.active { color: var(--color-primary); border-bottom-color: var(--color-primary); font-weight: 600; }
+    .banner { background: #fff1e8; color: #b4501b; padding: 10px 24px; border-bottom: 1px solid #ffd9c2; font-weight: 500; }
 
-    main { padding: 16px 18px 40px; }
-    .status { margin: 12px 18px 0; padding: 9px 14px; border-radius: 6px; }
-    .status.success { background: #e7f5e8; color: var(--color-success); }
-    .status.error { background: #fdecec; color: var(--color-danger); }
+    /* ── לשוניות ── */
+    .tabs { display: flex; gap: 6px; padding: 18px 24px 0; flex-wrap: wrap; }
+    .tabs button {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: rgba(255,255,255,0.6); color: var(--color-muted); border: 1px solid var(--color-border);
+      border-radius: 999px; padding: 8px 16px; font-weight: 500;
+    }
+    .tabs button svg { width: 17px; height: 17px; }
+    .tabs button:hover:not(:disabled) { background: var(--color-surface); color: var(--color-text); border-color: #d6cffc; }
+    .tabs button.active, .tabs button.active:hover { background: var(--color-primary); border-color: var(--color-primary); color: #fff; box-shadow: var(--shadow-raised); }
 
-    .toolbar { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; margin-bottom: 14px; }
-    .toolbar label { margin: 0; min-width: 180px; }
-    .columns { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    main { padding: 20px 24px 48px; max-width: 1280px; }
+    .status { margin: 14px 24px 0; padding: 11px 16px; border-radius: 12px; font-weight: 500; box-shadow: var(--shadow-card); animation: slideIn 0.25s ease-out; }
+    .status.success { background: var(--color-success-soft); color: var(--color-success); }
+    .status.error { background: var(--color-danger-soft); color: var(--color-danger); }
+    @keyframes slideIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+    .tab-panel { animation: fadeIn 0.2s ease-out; }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+    .toolbar { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; margin-bottom: 18px; }
+    .toolbar label { margin: 0; min-width: 200px; }
+    .columns { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }
     @media (max-width: 800px) { .columns { grid-template-columns: 1fr; } }
 
+    /* ── רשימות ── */
     .list { list-style: none; margin: 0; padding: 0; }
-    .list li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 4px; border-bottom: 1px solid var(--color-disabled); }
-    .list li:last-child { border-bottom: none; }
-    .list .secondary-text { color: var(--color-muted); font-size: 13px; }
+    .list li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 8px; border-radius: 10px; }
+    .list li + li { border-top: 1px solid var(--color-disabled); }
+    .list li:hover { background: #faf9ff; }
+    .list .student { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .avatar {
+      flex: none; width: 32px; height: 32px; border-radius: 50%;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 13px; font-weight: 600; color: #fff;
+      background: hsl(var(--hue, 250), 55%, 46%);
+    }
+    .list .secondary-text, .secondary-text { color: var(--color-muted); font-size: 13px; }
     .list li.unavailable { color: var(--color-muted); }
-    .badge { font-size: 12px; padding: 2px 8px; border-radius: 10px; background: var(--color-disabled); color: var(--color-muted); white-space: nowrap; }
-    .badge.here { background: #e7f5e8; color: var(--color-success); }
-    .empty { color: var(--color-muted); padding: 8px 4px; }
-    .summary { color: var(--color-muted); margin: 0 0 12px; }
+    .list li.unavailable .avatar { filter: grayscale(1); opacity: 0.5; }
+    .badge { font-size: 12px; padding: 3px 10px; border-radius: 999px; background: var(--color-disabled); color: var(--color-muted); white-space: nowrap; font-weight: 500; }
+    .badge.here { background: var(--color-success-soft); color: var(--color-success); }
+    .empty { color: var(--color-muted); padding: 18px 8px; text-align: center; }
+    .summary { color: var(--color-muted); margin: 0 0 16px; display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px; background: var(--color-disabled); font-size: 13px; }
+    .chip.count { background: var(--color-primary-soft); color: var(--color-primary); font-weight: 600; }
+    .lesson-title { display: flex; align-items: center; gap: 10px; }
+    .lesson-dot { width: 14px; height: 14px; border-radius: 50%; background: hsl(var(--hue, 40), 80%, 58%); box-shadow: 0 0 0 4px hsla(var(--hue, 40), 80%, 58%, 0.2); }
 
-    .timetable-wrapper { overflow-x: auto; }
-    table.timetable { border-collapse: collapse; width: 100%; min-width: 640px; background: var(--color-surface); table-layout: fixed; }
-    table.timetable th, table.timetable td { border: 1px solid var(--color-border); padding: 6px; vertical-align: top; font-size: 13px; }
-    table.timetable th { background: var(--color-disabled); font-weight: 600; text-align: center; }
-    table.timetable th.period-header { width: 78px; }
-    table.timetable td.no-slot { background: #fafbfc; }
+    /* ── טבלת מערכת ── */
+    .timetable-wrapper { overflow-x: auto; background: var(--color-surface); border-radius: var(--radius); box-shadow: var(--shadow-card); border: 1px solid var(--color-border); }
+    table.timetable { border-collapse: separate; border-spacing: 0; width: 100%; min-width: 680px; table-layout: fixed; }
+    table.timetable th, table.timetable td { border-bottom: 1px solid var(--color-disabled); border-left: 1px solid var(--color-disabled); padding: 8px; vertical-align: top; font-size: 13px; }
+    table.timetable tr > :last-child { border-left: none; }
+    table.timetable tbody tr:last-child > * { border-bottom: none; }
+    table.timetable thead th { background: #f8f7fd; font-weight: 600; text-align: center; padding: 12px 8px; color: var(--color-text); }
+    table.timetable th.period-header { width: 78px; background: #f8f7fd; text-align: center; font-weight: 600; }
+    table.timetable td.no-slot { background: repeating-linear-gradient(45deg, #fbfaff, #fbfaff 6px, #f5f3fc 6px, #f5f3fc 12px); }
     .period-time { display: block; font-weight: 400; color: var(--color-muted); font-size: 11px; }
-    .regular-lesson { color: var(--color-text); }
+    .regular-lesson { color: var(--color-text); padding: 2px 0; }
     .regular-lesson.replaced { text-decoration: line-through; color: var(--color-muted); font-size: 12px; }
-    .special-lesson { background: var(--color-special); border: 1px solid var(--color-special-border); border-radius: 5px; padding: 4px 6px; margin-top: 4px; }
+    .special-lesson {
+      background: hsl(var(--hue, 40), 90%, 96%); border: 1px solid hsl(var(--hue, 40), 70%, 80%);
+      border-right: 4px solid hsl(var(--hue, 40), 75%, 55%);
+      border-radius: 8px; padding: 6px 8px; margin-top: 4px;
+    }
     .special-lesson strong { display: block; }
     .special-lesson .actions { margin-top: 4px; }
-    .cell-select { width: 100%; margin-top: 4px; font-size: 12px; padding: 3px; }
-    .special-count { display: block; margin-top: 4px; font-size: 12px; color: #8a6a00; }
+    .cell-select { width: 100%; margin-top: 4px; font-size: 12px; padding: 4px 6px; border-style: dashed; color: var(--color-primary); background: #fbfaff; border-radius: 8px; cursor: pointer; }
+    .special-count { display: inline-block; margin-top: 4px; font-size: 12px; color: #a35a00; background: #fff3dd; padding: 2px 8px; border-radius: 999px; cursor: help; }
 
     .print-only { display: none; }
-    .busy-overlay { position: fixed; inset: 0; background: rgba(255,255,255,0.45); display: flex; align-items: center; justify-content: center; z-index: 10; }
-    .busy-overlay span { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 8px; padding: 10px 18px; }
+    .busy-overlay { position: fixed; inset: 0; background: rgba(244, 242, 251, 0.55); backdrop-filter: blur(2px); display: flex; align-items: center; justify-content: center; z-index: 10; }
+    .busy-overlay span { display: flex; align-items: center; gap: 10px; background: var(--color-surface); border-radius: 999px; padding: 12px 22px; box-shadow: var(--shadow-card); font-weight: 500; }
+    .busy-overlay span::before { content: ''; width: 18px; height: 18px; border-radius: 50%; border: 3px solid var(--color-primary-soft); border-top-color: var(--color-primary); animation: spin 0.8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
 
+    @media (max-width: 600px) {
+      .top-bar { padding: 12px 16px; }
+      .top-bar .title { font-size: 16px; }
+      .tabs { padding: 14px 16px 0; }
+      main { padding: 16px; }
+      .toolbar label { min-width: 0; flex: 1 1 100%; }
+    }
     @media print {
       body { background: #ffffff; }
       .no-print { display: none !important; }
       .print-only { display: block; }
       main { padding: 0; }
-      .card { border: none; padding: 0; }
+      .card, .timetable-wrapper { border: none; padding: 0; box-shadow: none; }
       table.timetable { min-width: 0; }
+      table.timetable th, table.timetable td { border: 1px solid #ccc; }
       .columns { display: block; }
     }
   </style>
@@ -127,7 +211,9 @@
 <body>
 
   <section id="loginView" class="card login-card">
+    <div class="login-logo"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18M8 14h2M14 14h2M8 18h2"/></svg></div>
     <h1>מערכת שיבוץ שיעורים</h1>
+    <p class="login-subtitle">שלום! נא להתחבר כדי להתחיל לשבץ</p>
     <form id="loginForm">
       <label>שם משתמש
         <input id="usernameInput" autocomplete="username" required>
@@ -142,7 +228,7 @@
 
   <div id="applicationView" hidden>
     <header class="top-bar no-print">
-      <span class="title">מערכת שיבוץ שיעורים</span>
+      <span class="brand"><span class="brand-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></span><span class="title">מערכת שיבוץ שיעורים</span></span>
       <span class="spacer"></span>
       <span id="teacherNameLabel" class="teacher-name"></span>
       <button id="refreshButton" class="secondary small" type="button">רענון</button>
@@ -150,10 +236,10 @@
     </header>
     <div id="closedBanner" class="banner no-print" hidden>השיבוץ סגור כרגע. אפשר רק לצפות.</div>
     <nav class="tabs no-print" id="tabBar">
-      <button type="button" data-tab="lessonTab" class="active">שיבוץ לפי שיעור</button>
-      <button type="button" data-tab="studentTab">שיבוץ לפי תלמיד</button>
-      <button type="button" data-tab="classTab">מערכת כיתתית</button>
-      <button type="button" data-tab="manageStudentsTab">ניהול תלמידים</button>
+      <button type="button" data-tab="lessonTab" class="active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.9 6.2 6.6.6-5 4.5 1.5 6.5L12 16.5 6 19.8l1.5-6.5-5-4.5 6.6-.6z"/></svg>שיבוץ לפי שיעור</button>
+      <button type="button" data-tab="studentTab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>שיבוץ לפי תלמיד</button>
+      <button type="button" data-tab="classTab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>מערכת כיתתית</button>
+      <button type="button" data-tab="manageStudentsTab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-3.5 3-5.5 7-5.5s7 2 7 5.5M18 8v6M15 11h6"/></svg>ניהול תלמידים</button>
     </nav>
     <div id="statusMessage" class="status no-print" hidden></div>
     <main>
@@ -375,7 +461,9 @@
     applicationData = data;
     indexes = buildIndexes(data);
     ensureValidSelection();
-    document.getElementById('teacherNameLabel').textContent = data.teacher.displayName;
+    const teacherNameLabel = document.getElementById('teacherNameLabel');
+    teacherNameLabel.textContent = data.teacher.displayName;
+    teacherNameLabel.setAttribute('data-initial', initials(data.teacher.displayName));
     document.getElementById('closedBanner').hidden = data.assignmentOpen;
     renderActiveTab();
   }
@@ -483,6 +571,25 @@
     return classRecord ? classRecord.className : classId;
   }
 
+  function hueFor(text) {
+    let hash = 0;
+    String(text).split('').forEach(character => { hash = (hash * 31 + character.charCodeAt(0)) % 100003; });
+    // זווית הזהב מפזרת גוונים, כך שמזהים דומים (L1, L2) מקבלים צבעים שונים
+    return Math.round((hash * 137.508) % 360);
+  }
+
+  function initials(name) {
+    const parts = String(name).trim().split(/\s+/).filter(Boolean);
+    return parts.slice(0, 2).map(part => part.charAt(0)).join('');
+  }
+
+  function studentBadge(student) {
+    return element('span', { className: 'student' }, [
+      element('span', { className: 'avatar', style: '--hue: ' + hueFor(student.studentId + student.studentName), text: initials(student.studentName) }),
+      element('span', {}, [student.studentName, ' ', element('span', { className: 'secondary-text', text: className(student.classId) })])
+    ]);
+  }
+
   function lessonDetails(lesson) {
     return [lesson.teacherName, lesson.room].filter(Boolean).join(' · ');
   }
@@ -569,7 +676,7 @@
     const assignedList = assignedStudents.length === 0
       ? element('p', { className: 'empty', text: 'עדיין אין תלמידים משובצים לשיעור הזה.' })
       : element('ul', { className: 'list' }, assignedStudents.map(({ assignment, student }) => element('li', {}, [
-          element('span', {}, [student.studentName, ' ', element('span', { className: 'secondary-text', text: className(student.classId) })]),
+          studentBadge(student),
           element('button', {
             type: 'button', className: 'danger no-print', text: 'הסרה', disabled: !applicationData.assignmentOpen,
             onClick: () => runAction('removeAssignment', [student.studentId, lesson.specialLessonId], student.studentName + ' הוסר/ה מ"' + lesson.lessonName + '".')
@@ -577,8 +684,13 @@
         ])));
 
     const assignedCard = element('div', { className: 'card' }, [
-      element('h2', { text: lesson.lessonName }),
-      element('p', { className: 'summary' }, [timeSlotLabel(lesson.timeSlotId), lessonDetails(lesson) ? ' · ' + lessonDetails(lesson) : '', ' · ', assignedStudents.length + ' משובצים']),
+      element('h2', { className: 'lesson-title' }, [element('span', { className: 'lesson-dot', style: '--hue: ' + hueFor(lesson.specialLessonId) }), lesson.lessonName]),
+      element('p', { className: 'summary' }, [
+        element('span', { className: 'chip', text: timeSlotLabel(lesson.timeSlotId) }),
+        lesson.teacherName ? element('span', { className: 'chip', text: lesson.teacherName }) : null,
+        lesson.room ? element('span', { className: 'chip', text: lesson.room }) : null,
+        element('span', { className: 'chip count', text: assignedStudents.length + ' משובצים' })
+      ]),
       assignedList
     ]);
 
@@ -625,7 +737,7 @@
     }
     return element('ul', { className: 'list' }, candidates.map(student => {
       const existingAssignment = indexes.assignmentByStudentAndTimeSlot.get(student.studentId + '|' + lesson.timeSlotId);
-      const studentLabel = element('span', {}, [student.studentName, ' ', element('span', { className: 'secondary-text', text: className(student.classId) })]);
+      const studentLabel = studentBadge(student);
       if (existingAssignment && existingAssignment.specialLessonId === lesson.specialLessonId) {
         return element('li', {}, [studentLabel, element('span', { className: 'badge here', text: 'משובץ/ת כאן' })]);
       }
@@ -687,7 +799,7 @@
 
     if (assignment) {
       const lesson = indexes.specialLessonById.get(assignment.specialLessonId);
-      cellContent.push(element('div', { className: 'special-lesson' }, [
+      cellContent.push(element('div', { className: 'special-lesson', style: '--hue: ' + hueFor(lesson.specialLessonId) }, [
         element('strong', { text: lesson.lessonName }),
         lessonDetails(lesson) ? element('span', { className: 'secondary-text', text: lessonDetails(lesson) }) : null,
         element('div', { className: 'actions no-print' }, element('button', {
@@ -786,7 +898,10 @@
       : element('ul', { className: 'list' }, studentsInClass.map(student => {
           const assignmentCount = applicationData.assignments.filter(assignment => assignment.studentId === student.studentId).length;
           return element('li', {}, [
-            element('span', {}, [student.studentName, assignmentCount > 0 ? element('span', { className: 'secondary-text', text: ' · ' + assignmentCount + ' שיבוצים' }) : null]),
+            element('span', { className: 'student' }, [
+              element('span', { className: 'avatar', style: '--hue: ' + hueFor(student.studentId + student.studentName), text: initials(student.studentName) }),
+              element('span', {}, [student.studentName, assignmentCount > 0 ? element('span', { className: 'secondary-text', text: ' · ' + assignmentCount + ' שיבוצים' }) : null])
+            ]),
             element('button', {
               type: 'button', className: 'danger', text: 'מחיקה',
               onClick: () => {
