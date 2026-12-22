@@ -467,7 +467,7 @@ function getInitialData(sessionToken) {
 }
 
 // לעדכן יחד עם APP_VERSION בדף (index.html) בכל פרסום
-const APP_VERSION = '24';
+const APP_VERSION = '25';
 
 function buildClientData(teacher) {
   const specialLessons = readTable(SHEET_NAMES.specialLessons)
