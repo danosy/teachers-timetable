@@ -14,7 +14,8 @@ const SHEET_NAMES = {
   timeSlots: 'TimeSlots',
   classSchedule: 'ClassSchedule',
   specialLessons: 'SpecialLessons',
-  assignments: 'Assignments'
+  assignments: 'Assignments',
+  lessonCatalog: 'LessonCatalog'
 };
 
 const SHEET_HEADERS = {
@@ -25,7 +26,9 @@ const SHEET_HEADERS = {
   TimeSlots: ['TimeSlotId', 'DayName', 'PeriodNumber', 'StartTime', 'EndTime'],
   ClassSchedule: ['ClassId', 'TimeSlotId', 'Subject', 'TeacherName'],
   SpecialLessons: ['SpecialLessonId', 'LessonName', 'TimeSlotId', 'TeacherName', 'Room'],
-  Assignments: ['StudentId', 'SpecialLessonId', 'TimeSlotId', 'AssignedBy', 'AssignedAt']
+  Assignments: ['StudentId', 'SpecialLessonId', 'TimeSlotId', 'AssignedBy', 'AssignedAt'],
+  // רשימת השיעורים המיוחדים. כל שיעור מוגדר פעם אחת, ואז אפשר לשים אותו בכמה שעות (בלשונית SpecialLessons).
+  LessonCatalog: ['LessonName', 'TeacherName', 'Room']
 };
 
 const DAY_NAMES = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי'];
@@ -61,7 +64,11 @@ const API_ACTIONS = {
   saveClassSchedule: (...args) => saveClassSchedule(...args),
   addClass: (...args) => addClass(...args),
   renameClass: (...args) => renameClass(...args),
-  removeClass: (...args) => removeClass(...args)
+  removeClass: (...args) => removeClass(...args),
+  addCatalogLesson: (...args) => addCatalogLesson(...args),
+  removeCatalogLesson: (...args) => removeCatalogLesson(...args),
+  addLessonToTimeSlot: (...args) => addLessonToTimeSlot(...args),
+  removeLessonFromTimeSlot: (...args) => removeLessonFromTimeSlot(...args)
 };
 
 function doPost(event) {
@@ -104,6 +111,14 @@ function getOrCreateSheet(sheetName) {
 
 function getExistingSheet(sheetName) {
   const sheet = getSpreadsheet().getSheetByName(sheetName);
+  if (!sheet && sheetName === SHEET_NAMES.lessonCatalog) {
+    // לשונית שנוספה אחרי ההקמה: יוצרים אותה בפעם הראשונה שצריך
+    const newSheet = getSpreadsheet().insertSheet(sheetName);
+    const headers = SHEET_HEADERS[sheetName];
+    newSheet.getRange(1, 1, 1, headers.length).setValues([headers]).setFontWeight('bold');
+    newSheet.setFrozenRows(1);
+    return newSheet;
+  }
   if (!sheet) {
     throw new Error('הלשונית "' + sheetName + '" לא קיימת. יש להריץ "הקמת הגיליון" מהתפריט.');
   }
@@ -445,6 +460,9 @@ function buildClientData(teacher) {
   const timeSlotByLessonId = new Map(specialLessons.map(lesson => [lesson.specialLessonId, lesson.timeSlotId]));
 
   return {
+    lessonCatalog: readLessonCatalog(specialLessons.map(lesson => ({
+      LessonName: lesson.lessonName, TeacherName: lesson.teacherName, Room: lesson.room
+    }))),
     teacher: teacher,
     assignmentOpen: isAssignmentOpen(),
     classes: readTable(SHEET_NAMES.classes)
@@ -778,6 +796,136 @@ function removeClass(sessionToken, classId) {
   });
 }
 
+// ───────────────────────────── שיעורים מיוחדים ─────────────────────────────
+
+const MAXIMUM_LESSON_TEXT_LENGTH = 40;
+
+function lessonNameKey(name) {
+  return normalizeId(name).replace(/\s+/g, ' ').toLowerCase();
+}
+
+function cleanLessonText(value, fieldLabel, required) {
+  const text = normalizeId(value).replace(/\s+/g, ' ');
+  if (required && text === '') {
+    throw new Error('יש לכתוב ' + fieldLabel + '.');
+  }
+  if (text.length > MAXIMUM_LESSON_TEXT_LENGTH) {
+    throw new Error(fieldLabel + ' ארוך מדי (עד ' + MAXIMUM_LESSON_TEXT_LENGTH + ' תווים).');
+  }
+  return text;
+}
+
+/**
+ * רשימת השיעורים המיוחדים: מה שבלשונית LessonCatalog, ועוד כל שיעור שכבר נמצא במערכת ועוד לא ברשימה
+ * (למשל שיעורים שנוספו ישירות בגיליון). ממוין לפי שם.
+ */
+function readLessonCatalog(scheduledLessonRows) {
+  const byKey = new Map();
+  readTable(SHEET_NAMES.lessonCatalog).concat(scheduledLessonRows).forEach(row => {
+    const name = normalizeId(row.LessonName).replace(/\s+/g, ' ');
+    if (name !== '' && !byKey.has(lessonNameKey(name))) {
+      byKey.set(lessonNameKey(name), { lessonName: name, teacherName: normalizeId(row.TeacherName), room: normalizeId(row.Room) });
+    }
+  });
+  return Array.from(byKey.values()).sort((first, second) => first.lessonName.localeCompare(second.lessonName, 'he'));
+}
+
+function readScheduledLessonRows() {
+  return readTable(SHEET_NAMES.specialLessons).filter(row => normalizeId(row.SpecialLessonId) !== '');
+}
+
+function addCatalogLesson(sessionToken, lessonName, teacherName, room) {
+  const teacher = requireSession(sessionToken);
+  const cleanName = cleanLessonText(lessonName, 'שם לשיעור', true);
+  const cleanTeacher = cleanLessonText(teacherName, 'שם המורה', false);
+  const cleanRoom = cleanLessonText(room, 'שם החדר', false);
+  return withScriptLock(() => {
+    const exists = readLessonCatalog(readScheduledLessonRows()).some(entry => lessonNameKey(entry.lessonName) === lessonNameKey(cleanName));
+    if (exists) {
+      throw new Error('כבר יש שיעור מיוחד בשם "' + cleanName + '".');
+    }
+    appendRecord(SHEET_NAMES.lessonCatalog, { LessonName: cleanName, TeacherName: cleanTeacher, Room: cleanRoom });
+    return buildClientData(teacher);
+  });
+}
+
+/** מוחק שיעור מהרשימה, ואיתו את כל השעות שבהן הוא מתקיים ואת השיבוצים אליו. */
+function removeCatalogLesson(sessionToken, lessonName) {
+  const teacher = requireSession(sessionToken);
+  const key = lessonNameKey(lessonName);
+  return withScriptLock(() => {
+    const catalogRows = readTable(SHEET_NAMES.lessonCatalog);
+    const scheduledRows = readScheduledLessonRows();
+    const removedLessonIds = new Set(scheduledRows
+      .filter(row => lessonNameKey(row.LessonName) === key)
+      .map(row => normalizeId(row.SpecialLessonId)));
+    const inCatalog = catalogRows.some(row => lessonNameKey(row.LessonName) === key);
+    if (!inCatalog && removedLessonIds.size === 0) {
+      throw new Error('השיעור לא נמצא. ייתכן שהוא כבר נמחק.');
+    }
+    if (removedLessonIds.size > 0) {
+      replaceTableRows(SHEET_NAMES.assignments,
+        readTable(SHEET_NAMES.assignments).filter(row => !removedLessonIds.has(normalizeId(row.SpecialLessonId))));
+      replaceTableRows(SHEET_NAMES.specialLessons,
+        scheduledRows.filter(row => !removedLessonIds.has(normalizeId(row.SpecialLessonId))));
+    }
+    if (inCatalog) {
+      replaceTableRows(SHEET_NAMES.lessonCatalog, catalogRows.filter(row => lessonNameKey(row.LessonName) !== key));
+    }
+    return buildClientData(teacher);
+  });
+}
+
+/** שם שיעור מהרשימה בשעה מסוימת (לכל הכיתות). */
+function addLessonToTimeSlot(sessionToken, lessonName, timeSlotId) {
+  const teacher = requireSession(sessionToken);
+  const key = lessonNameKey(lessonName);
+  const normalizedTimeSlotId = normalizeId(timeSlotId);
+  return withScriptLock(() => {
+    const timeSlotKnown = readTable(SHEET_NAMES.timeSlots).some(row => normalizeId(row.TimeSlotId) === normalizedTimeSlotId);
+    if (!timeSlotKnown) {
+      throw new Error('משבצת זמן לא מוכרת: ' + normalizedTimeSlotId);
+    }
+    const scheduledRows = readScheduledLessonRows();
+    const catalogEntry = readLessonCatalog(scheduledRows).find(entry => lessonNameKey(entry.lessonName) === key);
+    if (!catalogEntry) {
+      throw new Error('השיעור לא נמצא ברשימת השיעורים המיוחדים.');
+    }
+    const alreadyThere = scheduledRows.some(row =>
+      lessonNameKey(row.LessonName) === key && normalizeId(row.TimeSlotId) === normalizedTimeSlotId);
+    if (alreadyThere) {
+      throw new Error('"' + catalogEntry.lessonName + '" כבר מתקיים בשעה הזו.');
+    }
+    const existingIds = new Set(scheduledRows.map(row => normalizeId(row.SpecialLessonId)));
+    let lessonId;
+    do {
+      lessonId = 'L' + Utilities.getUuid().replace(/-/g, '').slice(0, 8);
+    } while (existingIds.has(lessonId));
+    appendRecord(SHEET_NAMES.specialLessons, {
+      SpecialLessonId: lessonId, LessonName: catalogEntry.lessonName, TimeSlotId: normalizedTimeSlotId,
+      TeacherName: catalogEntry.teacherName, Room: catalogEntry.room
+    });
+    return buildClientData(teacher);
+  });
+}
+
+/** מוריד שיעור משעה אחת. התלמידים שהיו משובצים אליו חוזרים לשיעור הרגיל. */
+function removeLessonFromTimeSlot(sessionToken, specialLessonId) {
+  const teacher = requireSession(sessionToken);
+  const normalizedLessonId = normalizeId(specialLessonId);
+  return withScriptLock(() => {
+    const scheduledRows = readScheduledLessonRows();
+    if (!scheduledRows.some(row => normalizeId(row.SpecialLessonId) === normalizedLessonId)) {
+      throw new Error('השיעור כבר לא נמצא בשעה הזו.');
+    }
+    replaceTableRows(SHEET_NAMES.assignments,
+      readTable(SHEET_NAMES.assignments).filter(row => normalizeId(row.SpecialLessonId) !== normalizedLessonId));
+    replaceTableRows(SHEET_NAMES.specialLessons,
+      scheduledRows.filter(row => normalizeId(row.SpecialLessonId) !== normalizedLessonId));
+    return buildClientData(teacher);
+  });
+}
+
 const MAXIMUM_SUBJECT_LENGTH = 40;
 
 /**
@@ -951,7 +1099,7 @@ function resetToSampleData() {
     return;
   }
   withScriptLock(() => {
-    [SHEET_NAMES.classes, SHEET_NAMES.students, SHEET_NAMES.classSchedule, SHEET_NAMES.specialLessons, SHEET_NAMES.assignments]
+    [SHEET_NAMES.classes, SHEET_NAMES.students, SHEET_NAMES.classSchedule, SHEET_NAMES.specialLessons, SHEET_NAMES.assignments, SHEET_NAMES.lessonCatalog]
       .forEach(sheetName => {
         const sheet = getExistingSheet(sheetName);
         const lastRow = sheet.getLastRow();

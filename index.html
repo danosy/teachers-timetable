@@ -225,7 +225,21 @@
     .picker-text strong { font-weight: 600; font-size: 15.5px; align-self: flex-start; }
     .picker-text .secondary-text { font-size: 14px; }
     .picker-option .chip { font-size: 13px; color: var(--faint); white-space: nowrap; }
-    .picker-option + .picker-option { border-top: 1px solid var(--rule); border-radius: 0; }
+    .picker-option + .picker-option, .picker-row + .picker-row { border-top: 1px solid var(--rule); border-radius: 0; }
+    .picker-option:disabled { opacity: 1; cursor: default; }
+    .picker-row { display: flex; align-items: center; }
+    .picker-row .picker-option { flex: 1; min-width: 0; }
+    .picker-remove { background: transparent; border: none; color: var(--faint); font-size: 13px; font-weight: 500; padding: 6px 8px; border-radius: 6px; }
+    .picker-remove:hover:not(:disabled) { background: #fbf0f0; color: var(--danger); border: none; }
+    .picker-empty { margin: 0; padding: 6px 10px 8px; font-size: 14px; color: var(--faint); }
+    .picker-add { display: flex; flex-direction: column; gap: 8px; margin: 6px 4px 4px; padding: 12px 8px 6px; border-top: 1px solid var(--rule-strong); }
+    .picker-add-title { font-size: 13px; font-weight: 600; color: var(--faint); }
+    .picker-add-row { display: flex; gap: 8px; }
+    .picker-add-row select { flex: 1; min-width: 0; }
+    .picker-add .secondary-text { margin: 0; font-size: 14px; }
+    .picker-note { font-size: 12.5px; color: var(--faint); }
+    .link-button { align-self: flex-start; background: transparent; border: none; color: var(--pen); font-weight: 600; font-size: 14px; padding: 2px 0; }
+    .link-button:hover:not(:disabled) { background: transparent; border: none; text-decoration: underline; }
 
     /* ── עריכת המערכת ── */
     .edit-slot { position: relative; display: flex; flex-direction: column; min-height: 72px; padding: 8px; }
@@ -260,6 +274,11 @@
     .class-row { display: flex; gap: 8px; flex: 1; min-width: 0; }
     .class-row input { flex: 1; min-width: 0; max-width: 340px; }
     .class-list li { flex-wrap: wrap; }
+    .card-note { margin: -4px 0 14px; color: var(--pencil); font-size: 14.5px; }
+    .lesson-entry { display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1; }
+    .lesson-swatch { flex: none; width: 10px; height: 34px; border-radius: 4px; background: var(--special-line); }
+    .lesson-text { display: flex; flex-direction: column; min-width: 0; }
+    .lesson-text .secondary-text { font-size: 13.5px; }
     .list { list-style: none; margin: 0; padding: 0; }
     .list li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 4px; }
     .list li + li { border-top: 1px solid var(--rule); }
@@ -328,7 +347,7 @@
       <span id="saveState" class="save-state" aria-live="polite" hidden></span>
       <span id="teacherNameLabel" class="teacher-name"></span>
       <button id="editScheduleButton" class="ghost" type="button" data-label="עריכת מערכת"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4M10 17l5-5 2 2-5 5h-2z"/></svg><span class="button-label">עריכת מערכת</span></button>
-      <button id="manageButton" class="ghost" type="button" data-label="כיתות ותלמידים"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-3.5 3-5.5 7-5.5s7 2 7 5.5M18 8v6M15 11h6"/></svg><span class="button-label">כיתות ותלמידים</span></button>
+      <button id="manageButton" class="ghost" type="button" data-label="ניהול"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-3.5 3-5.5 7-5.5s7 2 7 5.5M18 8v6M15 11h6"/></svg><span class="button-label">ניהול</span></button>
       <button id="refreshButton" class="ghost icon-only" type="button" title="רענון" aria-label="רענון"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button>
       <button id="logoutButton" class="ghost" type="button"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l-5-5 5-5M5 12h11"/></svg><span class="button-label">יציאה</span></button>
     </header>
@@ -783,7 +802,7 @@
 
     const student = indexes.studentById.get(selection.studentId);
     if (!student) {
-      container.append(element('div', { className: 'card' }, element('p', { className: 'empty', text: 'אין תלמידים בכיתה הזו. אפשר להוסיף תלמידים במסך "כיתות ותלמידים".' })));
+      container.append(element('div', { className: 'card' }, element('p', { className: 'empty', text: 'אין תלמידים בכיתה הזו. אפשר להוסיף תלמידים במסך "ניהול".' })));
       return;
     }
 
@@ -817,7 +836,7 @@
     const regularSubject = regularLesson && regularLesson.subject ? regularLesson.subject : '';
     const assignment = indexes.assignmentByStudentAndTimeSlot.get(student.studentId + '|' + timeSlot.timeSlotId);
     const lessonsInSlot = indexes.specialLessonsByTimeSlot.get(timeSlot.timeSlotId) || [];
-    const canChoose = lessonsInSlot.length > 0 && applicationData.assignmentOpen;
+    const canChoose = true; // תמיד אפשר לפתוח: לבחור שיעור, או להוסיף/להסיר שיעור מיוחד בשעה הזו
 
     let classNames = 'slot';
     let style = null;
@@ -855,7 +874,8 @@
       style: style,
       role: canChoose ? 'button' : null,
       tabindex: canChoose ? '0' : null,
-      'aria-haspopup': canChoose ? 'dialog' : null
+      'aria-haspopup': canChoose ? 'dialog' : null,
+      title: lessonsInSlot.length === 0 ? 'אפשר להוסיף שיעור מיוחד לשעה הזו' : null
     }, content);
     if (canChoose) {
       const open = () => openSlotPicker(slot, student, timeSlot);
@@ -963,6 +983,7 @@
         className: 'picker-option' + (isCurrent ? ' current' : '') + (lessonId ? '' : ' regular-option'),
         style: '--i: ' + optionIndex + (hue === null ? '' : '; --hue: ' + hue),
         'aria-pressed': isCurrent ? 'true' : 'false',
+        disabled: !applicationData.assignmentOpen,
         onClick: () => choose(lessonId)
       }, [
         element('span', { className: 'picker-dot' }),
@@ -986,11 +1007,20 @@
       element('div', { className: 'picker-options' }, [
         option('', 'השיעור הרגיל', regularSubject || 'שעה פנויה', null, null),
         element('div', { className: 'picker-divider', text: 'שיעורים מיוחדים בשעה הזו' }),
+        lessonsInSlot.length === 0 ? element('p', { className: 'picker-empty', text: 'אין עדיין שיעורים מיוחדים בשעה הזו.' }) : null,
         ...lessonsInSlot.map(lesson => {
           const count = (indexes.assignmentsByLesson.get(lesson.specialLessonId) || []).length;
-          return option(lesson.specialLessonId, lesson.lessonName, lessonDetails(lesson),
-            element('span', { className: 'chip', text: count === 1 ? 'משובץ/ת אחד/ת' : count + ' משובצים' }), hueFor(lesson.specialLessonId));
-        })
+          return element('div', { className: 'picker-row' }, [
+            option(lesson.specialLessonId, lesson.lessonName, lessonDetails(lesson),
+              element('span', { className: 'chip', text: count === 1 ? 'משובץ/ת אחד/ת' : count + ' משובצים' }), hueFor(lesson.specialLessonId)),
+            element('button', {
+              type: 'button', className: 'picker-remove', text: 'הסרה',
+              'aria-label': 'הסרת ' + lesson.lessonName + ' מהשעה הזו',
+              onClick: () => removeLessonFromSlot(lesson, timeSlot, count)
+            })
+          ]);
+        }),
+        buildPickerAddSection(timeSlot, lessonsInSlot)
       ])
     );
 
@@ -1021,6 +1051,71 @@
     left = Math.min(Math.max(margin, left), window.innerWidth - pickerRect.width - margin);
     picker.style.top = top + 'px';
     picker.style.left = left + 'px';
+  }
+
+  function sameLessonName(first, second) {
+    const key = name => String(name).replace(/\s+/g, ' ').trim().toLowerCase();
+    return key(first) === key(second);
+  }
+
+  function removeLessonFromSlot(lesson, timeSlot, assignedCount) {
+    const label = timeSlotLabel(timeSlot.timeSlotId);
+    const warning = assignedCount === 0 ? ''
+      : '\n' + (assignedCount === 1 ? 'תלמיד/ה אחד/ת שמשובץ/ת אליו יחזור/תחזור' : assignedCount + ' תלמידים שמשובצים אליו יחזרו') + ' לשיעור הרגיל.';
+    if (!window.confirm('להסיר את "' + lesson.lessonName + '" מ' + label + '?\nהשיעור יוסר מהשעה הזו לכל הכיתות.' + warning)) {
+      return;
+    }
+    closeSlotPicker();
+    runAction('removeLessonFromTimeSlot', [lesson.specialLessonId], '"' + lesson.lessonName + '" הוסר מ' + label + '.');
+  }
+
+  function goToLessonCatalog() {
+    closeSlotPicker();
+    showTab('manageStudentsTab');
+    const card = document.getElementById('lessonCatalogCard');
+    if (card) {
+      card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      const nameInput = document.getElementById('newLessonName');
+      if (nameInput) { nameInput.focus({ preventScroll: true }); }
+    }
+  }
+
+  function buildPickerAddSection(timeSlot, lessonsInSlot) {
+    const available = applicationData.lessonCatalog
+      .filter(entry => !lessonsInSlot.some(lesson => sameLessonName(lesson.lessonName, entry.lessonName)));
+    const newLessonLink = element('button', { type: 'button', className: 'link-button', text: '+ שיעור חדש לרשימה', onClick: goToLessonCatalog });
+    if (available.length === 0) {
+      return element('div', { className: 'picker-add' }, [
+        element('span', { className: 'picker-add-title', text: 'הוספת שיעור מיוחד לשעה הזו' }),
+        element('p', { className: 'secondary-text', text: applicationData.lessonCatalog.length === 0
+          ? 'עוד אין שיעורים ברשימת השיעורים המיוחדים.'
+          : 'כל השיעורים שברשימה כבר מתקיימים בשעה הזו.' }),
+        newLessonLink
+      ]);
+    }
+    const lessonChoice = element('select', { id: 'pickerAddSelect', 'aria-label': 'שיעור מיוחד להוספה' },
+      available.map(entry => element('option', {
+        value: entry.lessonName,
+        text: entry.lessonName + (lessonDetails(entry) ? ' · ' + lessonDetails(entry) : '')
+      })));
+    return element('form', {
+      className: 'picker-add',
+      onSubmit: event => {
+        event.preventDefault();
+        const lessonName = lessonChoice.value;
+        const label = timeSlotLabel(timeSlot.timeSlotId);
+        closeSlotPicker();
+        runAction('addLessonToTimeSlot', [lessonName, timeSlot.timeSlotId], '"' + lessonName + '" נוסף ל' + label + '.');
+      }
+    }, [
+      element('span', { className: 'picker-add-title', text: 'הוספת שיעור מיוחד לשעה הזו' }),
+      element('div', { className: 'picker-add-row' }, [
+        lessonChoice,
+        element('button', { type: 'submit', id: 'pickerAddButton', text: 'הוספה' })
+      ]),
+      element('span', { className: 'picker-note', text: 'השיעור יתקיים בשעה הזו לכל הכיתות.' }),
+      newLessonLink
+    ]);
   }
 
   function closeSlotPicker() {
@@ -1105,13 +1200,79 @@
     ]);
   }
 
+  function buildLessonCatalogCard() {
+    const nameInput = element('input', { type: 'text', id: 'newLessonName', maxlength: '40', placeholder: 'למשל: אוריתמיקה', required: 'required' });
+    const teacherInput = element('input', { type: 'text', id: 'newLessonTeacher', maxlength: '40', placeholder: 'לא חובה' });
+    const roomInput = element('input', { type: 'text', id: 'newLessonRoom', maxlength: '40', placeholder: 'לא חובה' });
+    const addForm = element('form', {
+      className: 'toolbar',
+      onSubmit: event => {
+        event.preventDefault();
+        const lessonName = nameInput.value.replace(/\s+/g, ' ').trim();
+        if (lessonName === '') { return; }
+        runAction('addCatalogLesson', [lessonName, teacherInput.value, roomInput.value],
+          '"' + lessonName + '" נוסף לרשימה. עכשיו אפשר להוסיף אותו לשעות במערכת.');
+      }
+    }, [
+      element('label', {}, ['שם השיעור', nameInput]),
+      element('label', {}, ['מורה', teacherInput]),
+      element('label', {}, ['חדר', roomInput]),
+      element('button', { type: 'submit', id: 'addLessonButton', text: 'הוספת שיעור' })
+    ]);
+
+    const rows = applicationData.lessonCatalog.map(entry => {
+      const occurrences = applicationData.specialLessons
+        .filter(lesson => sameLessonName(lesson.lessonName, entry.lessonName))
+        .sort((first, second) => {
+          const a = indexes.timeSlotById.get(first.timeSlotId), b = indexes.timeSlotById.get(second.timeSlotId);
+          return (a && b) ? (indexes.orderedDayNames.indexOf(a.dayName) - indexes.orderedDayNames.indexOf(b.dayName)) || (a.periodNumber - b.periodNumber) : 0;
+        });
+      const assignedCount = occurrences
+        .reduce((total, lesson) => total + (indexes.assignmentsByLesson.get(lesson.specialLessonId) || []).length, 0);
+      const hoursText = occurrences.length === 0
+        ? 'עוד לא נוסף לשום שעה'
+        : occurrences.map(lesson => timeSlotLabel(lesson.timeSlotId).replace(/ \(.*\)$/, '')).join(' · ');
+      return element('li', {}, [
+        element('span', { className: 'lesson-entry' }, [
+          element('span', { className: 'lesson-swatch' }),
+          element('span', { className: 'lesson-text' }, [
+            element('strong', { text: entry.lessonName }),
+            element('span', { className: 'secondary-text', text: [lessonDetails(entry), hoursText].filter(Boolean).join(' — ') })
+          ])
+        ]),
+        element('button', {
+          type: 'button', className: 'danger', text: 'מחיקה',
+          onClick: () => {
+            let warning = '';
+            if (occurrences.length > 0) {
+              warning = '\nהשיעור יוסר מכל השעות שבהן הוא מתקיים (' + occurrences.length + ')';
+              warning += assignedCount === 0 ? '.' : assignedCount === 1 ? ', ושיבוץ אחד אליו יימחק.' : ', ו-' + assignedCount + ' שיבוצים אליו יימחקו.';
+            }
+            if (window.confirm('למחוק את "' + entry.lessonName + '" מרשימת השיעורים המיוחדים?' + warning)) {
+              runAction('removeCatalogLesson', [entry.lessonName], '"' + entry.lessonName + '" נמחק.');
+            }
+          }
+        })
+      ]);
+    });
+
+    return element('div', { className: 'card', id: 'lessonCatalogCard' }, [
+      element('h2', { text: 'שיעורים מיוחדים' }),
+      element('p', { className: 'card-note', text: 'מגדירים כאן שיעור פעם אחת. אחר כך, במערכת השעות, לוחצים על שעה ומוסיפים אותו אליה.' }),
+      addForm,
+      rows.length === 0
+        ? element('p', { className: 'empty', text: 'אין עדיין שיעורים מיוחדים.' })
+        : element('ul', { className: 'list lesson-list' }, rows)
+    ]);
+  }
+
   function renderManageStudentsTab() {
     const container = document.getElementById('manageStudentsTab');
     container.replaceChildren(element('div', { className: 'section-heading' }, [
-      element('h2', { text: 'כיתות ותלמידים' }),
+      element('h2', { text: 'ניהול: כיתות, תלמידים ושיעורים מיוחדים' }),
       element('button', { type: 'button', className: 'secondary', text: 'חזרה למערכת השעות', onClick: () => showTab('studentTab') })
     ]));
-    container.append(buildClassesCard());
+    container.append(buildClassesCard(), buildLessonCatalogCard());
     if (applicationData.classes.length === 0) {
       return;
     }
