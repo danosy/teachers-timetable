@@ -569,6 +569,39 @@ function removeStudent(sessionToken, studentId) {
   return buildClientData(teacher);
 }
 
+/**
+ * כלל: בשבוע אחד תלמיד/ה יכול/ה לפספס כל מקצוע רגיל רק פעם אחת.
+ * שיעור מיוחד בשעה targetTimeSlotId מחליף את המקצוע הרגיל של הכיתה בשעה הזו. אם התלמיד/ה כבר משובץ/ת
+ * לשיעור מיוחד אחר שמחליף את אותו מקצוע (בשעה אחרת), זורק שגיאה שמסבירה מה כבר הוחלף.
+ * שעה בלי שיעור רגיל לא מפספסת כלום, ולכן תמיד מותרת.
+ */
+function assertSubjectNotMissedTwice(student, targetTimeSlotId, assignmentRows, lessonById) {
+  const classId = normalizeId(student.ClassId);
+  const subjectKey = subject => normalizeId(subject).replace(/\s+/g, ' ').toLowerCase();
+  const subjectByTimeSlot = new Map(readTable(SHEET_NAMES.classSchedule)
+    .filter(row => normalizeId(row.ClassId) === classId)
+    .map(row => [normalizeId(row.TimeSlotId), normalizeId(row.Subject).replace(/\s+/g, ' ')]));
+  const targetSubject = subjectByTimeSlot.get(targetTimeSlotId) || '';
+  if (targetSubject === '') {
+    return;
+  }
+  const studentId = normalizeId(student.StudentId);
+  const clash = assignmentRows
+    .filter(row => normalizeId(row.StudentId) === studentId)
+    .map(row => lessonById.get(normalizeId(row.SpecialLessonId)))
+    .find(lesson => lesson &&
+      normalizeId(lesson.TimeSlotId) !== targetTimeSlotId &&
+      subjectKey(subjectByTimeSlot.get(normalizeId(lesson.TimeSlotId)) || '') === subjectKey(targetSubject));
+  if (clash) {
+    const timeSlot = readTable(SHEET_NAMES.timeSlots).find(row => normalizeId(row.TimeSlotId) === normalizeId(clash.TimeSlotId));
+    const when = timeSlot ? 'ביום ' + normalizeId(timeSlot.DayName) + ', שעה ' + normalizeId(timeSlot.PeriodNumber) : 'בשעה אחרת';
+    throw new Error(
+      normalizeId(student.StudentName) + ' כבר מפספס/ת ' + targetSubject + ' השבוע: ' + when +
+      ' (בשביל "' + normalizeId(clash.LessonName) + '"). אפשר לפספס כל מקצוע רק פעם אחת בשבוע.'
+    );
+  }
+}
+
 function assignStudentToLesson(sessionToken, studentId, specialLessonId) {
   const teacher = requireSession(sessionToken);
   const normalizedStudentId = normalizeId(studentId);
@@ -610,6 +643,7 @@ function assignStudentToLesson(sessionToken, studentId, specialLessonId) {
         '" באותה שעה. יש להסיר את השיבוץ הקיים לפני שמשבצים לשיעור אחר.'
       );
     }
+    assertSubjectNotMissedTwice(student, targetTimeSlotId, readTable(SHEET_NAMES.assignments), lessonById);
 
     appendRecord(SHEET_NAMES.assignments, {
       StudentId: normalizedStudentId,
@@ -677,6 +711,9 @@ function setStudentSlotLesson(sessionToken, studentId, timeSlotId, specialLesson
     });
     const alreadyThere = rowsInSlot.length === 1 && normalizeId(rowsInSlot[0].SpecialLessonId) === normalizedLessonId;
     let remainingRows = assignmentRows;
+    if (!alreadyThere && normalizedLessonId !== '') {
+      assertSubjectNotMissedTwice(student, normalizedTimeSlotId, assignmentRows, lessonById);
+    }
     if (!alreadyThere) {
       deleteRows(SHEET_NAMES.assignments, rowsInSlot.map(row => row.rowNumber));
       remainingRows = assignmentRows.filter(row => rowsInSlot.indexOf(row) === -1);

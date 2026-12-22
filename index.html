@@ -172,6 +172,8 @@
     .slot.has-options { box-shadow: inset 0 0 0 1.5px rgba(39, 71, 163, 0.55); }
     .slot-hint { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; margin-top: auto; padding: 3px 10px 3px 9px; border-radius: 999px; font-size: 13px; font-weight: 600; color: #fff; background: var(--pen); box-shadow: 0 4px 10px -4px rgba(39, 71, 163, 0.6); }
     .slot-hint::before { content: '+'; font-size: 15px; line-height: 1; font-weight: 500; }
+    .slot-hint.blocked { white-space: nowrap; background: transparent; color: var(--pencil); box-shadow: inset 0 0 0 1px var(--rule-strong); font-weight: 500; }
+    .slot-hint.blocked::before { content: '⊘'; font-size: 13px; }
     .slot-cell .slot-hint { margin-top: auto; }
     .slot.has-options .slot-title { margin-bottom: 8px; }
     @media (hover: hover) { .slot.has-options.clickable:hover { background: #dde5fa; } .slot.has-options.clickable:hover .slot-hint { background: var(--pen-dark); } }
@@ -227,10 +229,13 @@
     .picker-option .chip { font-size: 13px; color: var(--faint); white-space: nowrap; }
     .picker-option + .picker-option, .picker-row + .picker-row { border-top: 1px solid var(--rule); border-radius: 0; }
     .picker-option:disabled { opacity: 1; cursor: default; }
+    .picker-option:disabled .picker-text, .picker-option:disabled .chip { opacity: 0.45; }
     .picker-row { display: flex; align-items: center; }
     .picker-row .picker-option { flex: 1; min-width: 0; }
     .picker-remove { background: transparent; border: none; color: var(--faint); font-size: 13px; font-weight: 500; padding: 6px 8px; border-radius: 6px; }
     .picker-remove:hover:not(:disabled) { background: #fbf0f0; color: var(--danger); border: none; }
+    .picker-blocked { margin: 2px 6px 8px; padding: 10px 12px; border-radius: 8px; background: #f6f2e9; color: var(--graphite); font-size: 14px; line-height: 1.5; }
+    .picker-blocked strong { display: block; font-weight: 600; }
     .picker-empty { margin: 0; padding: 6px 10px 8px; font-size: 14px; color: var(--faint); }
     .picker-add { display: flex; flex-direction: column; gap: 8px; margin: 6px 4px 4px; padding: 12px 8px 6px; border-top: 1px solid var(--rule-strong); }
     .picker-add-title { font-size: 13px; font-weight: 600; color: var(--faint); }
@@ -706,6 +711,26 @@
     ]);
   }
 
+  function subjectKey(subject) {
+    return String(subject || '').replace(/\s+/g, ' ').trim().toLowerCase();
+  }
+
+  /**
+   * כלל: בשבוע אחד אפשר לפספס כל מקצוע רגיל רק פעם אחת.
+   * מחזיר את השיבוץ הקיים שכבר מפספס את המקצוע של השעה הזו (בשעה אחרת), או null.
+   */
+  function missedSubjectClash(student, timeSlotId) {
+    const regularLesson = indexes.regularLessonByClassAndTimeSlot.get(student.classId + '|' + timeSlotId);
+    const subject = regularLesson && regularLesson.subject ? regularLesson.subject : '';
+    if (subjectKey(subject) === '') { return null; }
+    const clashing = applicationData.assignments.find(assignment => {
+      if (assignment.studentId !== student.studentId || assignment.timeSlotId === timeSlotId) { return false; }
+      const otherLesson = indexes.regularLessonByClassAndTimeSlot.get(student.classId + '|' + assignment.timeSlotId);
+      return Boolean(otherLesson) && subjectKey(otherLesson.subject) === subjectKey(subject);
+    });
+    return clashing ? { subject: subject, timeSlotId: clashing.timeSlotId, lesson: indexes.specialLessonById.get(clashing.specialLessonId) } : null;
+  }
+
   function lessonDetails(lesson) {
     return [lesson.teacherName, lesson.room].filter(Boolean).join(', ');
   }
@@ -858,7 +883,11 @@
           : element('span', { className: 'slot-free', text: 'שעה פנויה' }),
         regularLesson && regularLesson.teacherName ? element('span', { className: 'slot-detail', text: regularLesson.teacherName }) : null
       ];
-      if (lessonsInSlot.length > 0) {
+      const clash = lessonsInSlot.length > 0 ? missedSubjectClash(student, timeSlot.timeSlotId) : null;
+      if (clash) {
+        classNames += ' is-blocked';
+        content.push(element('span', { className: 'slot-hint blocked no-print', title: 'כבר מפספס/ת ' + clash.subject + ' השבוע', text: 'פוספס כבר השבוע' }));
+      } else if (lessonsInSlot.length > 0) {
         classNames += ' has-options';
         content.push(element('span', { className: 'slot-hint no-print', text: lessonsInSlot.length === 1 ? 'אפשרות אחת' : lessonsInSlot.length + ' אפשרויות' }));
       }
@@ -966,6 +995,8 @@
     const lessonsInSlot = (indexes.specialLessonsByTimeSlot.get(timeSlot.timeSlotId) || [])
       .slice().sort((first, second) => compareHebrew(first.lessonName, second.lessonName));
 
+    const clash = missedSubjectClash(student, timeSlot.timeSlotId);
+
     function choose(lessonId) {
       closeSlotPicker();
       if (lessonId === currentLessonId) { return; }
@@ -983,7 +1014,7 @@
         className: 'picker-option' + (isCurrent ? ' current' : '') + (lessonId ? '' : ' regular-option'),
         style: '--i: ' + optionIndex + (hue === null ? '' : '; --hue: ' + hue),
         'aria-pressed': isCurrent ? 'true' : 'false',
-        disabled: !applicationData.assignmentOpen,
+        disabled: !applicationData.assignmentOpen || Boolean(lessonId && clash && !isCurrent),
         onClick: () => choose(lessonId)
       }, [
         element('span', { className: 'picker-dot' }),
@@ -1008,6 +1039,11 @@
         option('', 'השיעור הרגיל', regularSubject || 'שעה פנויה', null, null),
         element('div', { className: 'picker-divider', text: 'שיעורים מיוחדים בשעה הזו' }),
         lessonsInSlot.length === 0 ? element('p', { className: 'picker-empty', text: 'אין עדיין שיעורים מיוחדים בשעה הזו.' }) : null,
+        clash && lessonsInSlot.length > 0 ? element('p', { className: 'picker-blocked', role: 'note' }, [
+          element('strong', { text: student.studentName + ' כבר מפספס/ת ' + clash.subject + ' השבוע' }),
+          'בשביל "' + (clash.lesson ? clash.lesson.lessonName : 'שיעור מיוחד') + '" (' + timeSlotLabel(clash.timeSlotId).replace(/ \(.*\)$/, '') + ')' +
+          '. אפשר לפספס כל מקצוע רק פעם אחת בשבוע.'
+        ]) : null,
         ...lessonsInSlot.map(lesson => {
           const count = (indexes.assignmentsByLesson.get(lesson.specialLessonId) || []).length;
           return element('div', { className: 'picker-row' }, [
