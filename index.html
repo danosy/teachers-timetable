@@ -161,7 +161,9 @@
     .period-time { unicode-bidi: isolate; display: block; text-align: inherit; font-size: 12px; color: var(--faint); }
     table.timetable td.no-slot { background-image: repeating-linear-gradient(-45deg, transparent 0 7px, var(--rule) 7px 8px); }
 
-    .slot { position: relative; height: 100%; min-height: 72px; padding: 12px 14px; display: flex; flex-direction: column; gap: 2px; transition: background 0.15s; }
+    /* גובה סמלי לתא מאפשר למשבצת למלא את כל גובה השורה (בלי רווח מתחת למסגרת) */
+    table.timetable td.slot-cell { height: 1px; }
+    .slot { position: relative; height: 100%; box-sizing: border-box; min-height: 72px; padding: 12px 14px; display: flex; flex-direction: column; gap: 2px; transition: background 0.15s; }
     .slot-title { font-weight: 600; font-size: 15px; }
     .slot-title.regular { font-weight: 500; }
     .slot-detail { font-size: 13.5px; color: var(--pencil); }
@@ -437,7 +439,7 @@
 
   // כתובת השרת (Apps Script). משמשת כשהדף מתארח מחוץ לגוגל.
   // לעדכן יחד עם APP_VERSION בשרת בכל פרסום: דף ישן שנשאר פתוח יטען את עצמו מחדש
-  const APP_VERSION = '25';
+  const APP_VERSION = '27';
 
   const API_URL = 'https://script.google.com/macros/s/AKfycbymgjTRo7iOJHNDQDveLg9R0ZqGmqDgYFI1y6GMTZS_99zg70F6D56KES63ZXQUWJe45Q/exec';
 
