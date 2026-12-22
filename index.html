@@ -37,11 +37,13 @@
       -webkit-font-smoothing: antialiased;
     }
     /* רקע: נוף בצבעי מים ברוח אנתרופוסופית. שכבה קבועה מאחורי הכול, גם בטלפון */
-    body::before {
-      content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
-      background: #efe6dc url("https://danosy.github.io/teachers-timetable/painting.jpg") center / cover no-repeat;
-    }
-    @media print { body::before { display: none; } }
+    /* הציור מוצג תמיד בשלמותו, בפרופורציות הנכונות. מסביבו: הרחבה רכה מהצבעים של הציור עצמו */
+    body::before, body::after { content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none; }
+    body::before { background: #e9d9b5 url("https://danosy.github.io/teachers-timetable/painting-soft.jpg") center / cover no-repeat; }
+    body::after { background: url("https://danosy.github.io/teachers-timetable/painting.jpg") center / contain no-repeat; }
+    /* מסך עומד (טלפון): ממלאים את המסך ומתמקדים בילד ובעץ */
+    @media (max-aspect-ratio: 1/1) { body::after { background-size: cover; background-position: 38% center; } }
+    @media print { body::before, body::after { display: none; } }
     h1, h2 { font-family: var(--display); font-weight: 500; margin: 0; letter-spacing: -0.3px; }
     h1 { font-size: 30px; line-height: 1.1; }
     h2 { font-size: 22px; line-height: 1.2; }
