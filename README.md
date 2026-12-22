@@ -8,6 +8,7 @@ A day can't have an empty period between two lessons. Both the page and the serv
 **Teacher link:** https://danosy.github.io/teachers-timetable/
 
 ## How it works
+- `landscape.jpg`: the watercolor background. `art/landscape-source.html` is the source it was rendered from.
 - `index.html`: the teacher interface, hosted on GitHub Pages. This is the link you give to teachers.
 - `server/`: the Google Apps Script code. It is attached to the Google Sheets spreadsheet where all the data is stored.
 

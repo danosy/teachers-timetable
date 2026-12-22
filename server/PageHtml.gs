@@ -38,15 +38,16 @@ const PAGE_HTML = String.raw`<!DOCTYPE html>
     [hidden] { display: none !important; }
     body {
       margin: 0; min-height: 100vh; color: var(--graphite);
-      background-color: #f5f6fa;
-      background-image:
-        radial-gradient(ellipse 60% 50% at 100% 0%, rgba(165, 184, 232, 0.45), transparent 70%),
-        radial-gradient(ellipse 55% 45% at 0% 100%, rgba(240, 214, 170, 0.45), transparent 70%),
-        radial-gradient(ellipse 40% 35% at 15% 15%, rgba(206, 226, 236, 0.55), transparent 70%);
-      background-attachment: fixed;
+      background-color: #efe6dc;
       font-family: var(--text); font-size: 16px; line-height: 1.5; text-align: right;
       -webkit-font-smoothing: antialiased;
     }
+    /* רקע: נוף בצבעי מים ברוח אנתרופוסופית. שכבה קבועה מאחורי הכול, גם בטלפון */
+    body::before {
+      content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+      background: #efe6dc url("https://danosy.github.io/teachers-timetable/landscape.jpg") center bottom / cover no-repeat;
+    }
+    @media print { body::before { display: none; } }
     h1, h2 { font-family: var(--display); font-weight: 500; margin: 0; letter-spacing: -0.3px; }
     h1 { font-size: 30px; line-height: 1.1; }
     h2 { font-size: 22px; line-height: 1.2; }
@@ -117,7 +118,7 @@ const PAGE_HTML = String.raw`<!DOCTYPE html>
     .banner { margin: 18px 28px 0; padding: 10px 14px; border-radius: 8px; border: 1px solid var(--rule-strong); color: var(--graphite); font-size: 15px; }
 
     main { padding: 30px 28px 72px; max-width: 1240px; margin: 0 auto; }
-    .tab-panel { background: rgba(255, 255, 255, 0.86); border: 1px solid rgba(255, 255, 255, 0.9); border-radius: 22px; padding: clamp(18px, 3vw, 36px); box-shadow: 0 30px 80px -40px rgba(37, 42, 54, 0.3); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+    .tab-panel { background: rgba(255, 255, 255, 0.8); border: 1px solid rgba(255, 255, 255, 0.9); border-radius: 22px; padding: clamp(18px, 3vw, 36px); box-shadow: 0 30px 80px -40px rgba(37, 42, 54, 0.3); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
     .section-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 20px; }
 
     /* ── הודעות ── */
