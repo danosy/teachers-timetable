@@ -32,6 +32,9 @@ const PAGE_HTML = String.raw`<!DOCTYPE html>
       --color-success: #15996b;
       --color-success-soft: #e3f7ef;
       --color-disabled: #f1eff8;
+      --color-option: #ff9d5c;
+      --color-option-soft: #fff4ec;
+      --color-option-text: #c4561a;
       --shadow-card: 0 1px 2px rgba(30, 27, 58, 0.04), 0 8px 24px rgba(30, 27, 58, 0.06);
       --shadow-raised: 0 10px 30px rgba(91, 71, 224, 0.18);
       --radius: 16px;
@@ -189,6 +192,80 @@ const PAGE_HTML = String.raw`<!DOCTYPE html>
     .cell-select { width: 100%; margin-top: 4px; font-size: 12px; padding: 4px 6px; border-style: dashed; color: var(--color-primary); background: #fbfaff; border-radius: 8px; cursor: pointer; }
     .special-count { display: inline-block; margin-top: 4px; font-size: 12px; color: #a35a00; background: #fff3dd; padding: 2px 8px; border-radius: 999px; cursor: help; }
 
+
+    /* ── מערכת שעות של תלמיד ── */
+    .picker-toolbar .student-picker { min-width: 220px; }
+    .step-buttons { display: flex; gap: 6px; }
+    .icon-button { width: 40px; height: 40px; padding: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 16px; }
+    .timetable-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+    .timetable-heading h2 { display: flex; align-items: center; gap: 10px; margin: 0; }
+    .timetable-heading .avatar { width: 36px; height: 36px; font-size: 14px; }
+    .heading-class { font-size: 15px; font-weight: 400; }
+    .legend { display: flex; gap: 18px; flex-wrap: wrap; margin-bottom: 12px; font-size: 13px; color: var(--color-muted); }
+    .legend-item { display: inline-flex; align-items: center; gap: 7px; }
+    .legend-swatch { width: 22px; height: 16px; border-radius: 5px; background: var(--color-surface); }
+    .legend-swatch.options { border: 2px solid var(--color-option); background: var(--color-option-soft); }
+    .legend-swatch.chosen { background: linear-gradient(90deg, hsl(200, 85%, 92%), hsl(330, 85%, 93%)); border: 1px solid #d5cfe8; border-right: 4px solid #8a7bd8; }
+
+    table.timetable td.slot-cell { padding: 4px; }
+    .slot {
+      height: 100%; min-height: 58px; border-radius: 10px; padding: 7px 9px;
+      border: 2px solid transparent; display: flex; flex-direction: column; gap: 1px;
+      transition: border-color 0.15s, background 0.15s, box-shadow 0.15s, transform 0.1s;
+    }
+    .slot-title { font-weight: 600; font-size: 13px; }
+    .slot-title.regular { font-weight: 500; }
+    .slot-detail { font-size: 12px; color: var(--color-muted); }
+    .slot-free { font-size: 12px; color: #b0abc8; }
+    .slot-hint { margin-top: auto; padding-top: 4px; font-size: 11px; font-weight: 600; color: var(--color-option-text); }
+    .slot-replaced { margin-top: auto; padding-top: 3px; font-size: 11px; color: var(--color-muted); text-decoration: line-through; }
+    .slot.has-options { border-color: var(--color-option); background: var(--color-option-soft); }
+    .slot.is-special {
+      background: hsl(var(--hue, 40), 85%, 94%);
+      border: 1px solid hsl(var(--hue, 40), 60%, 78%);
+      border-right: 5px solid hsl(var(--hue, 40), 65%, 45%);
+      padding: 8px 9px 8px 10px;
+    }
+    .slot.is-special .slot-title { color: hsl(var(--hue, 40), 60%, 25%); }
+    .slot.clickable { cursor: pointer; }
+    @media (hover: hover) {
+      .slot.clickable:hover { box-shadow: 0 4px 14px rgba(30, 27, 58, 0.12); transform: translateY(-1px); }
+      .slot.has-options.clickable:hover { background: #ffe8d6; }
+      .picker-option:hover:not(:disabled) { background: hsl(var(--hue, 250), 80%, 97%); border-color: hsl(var(--hue, 250), 60%, 75%); }
+    }
+    .slot.clickable:focus-visible { outline: none; box-shadow: 0 0 0 4px rgba(91, 71, 224, 0.25); }
+    .slot.picker-open { box-shadow: 0 0 0 3px var(--color-primary); }
+
+    .picker-backdrop { position: fixed; inset: 0; z-index: 20; background: transparent; }
+    .slot-picker {
+      position: fixed; z-index: 21; width: 320px; max-height: min(460px, 80vh); overflow-y: auto;
+      background: var(--color-surface); border-radius: 16px; border: 1px solid var(--color-border);
+      box-shadow: 0 18px 50px rgba(30, 27, 58, 0.22); padding: 12px; animation: popIn 0.15s ease-out;
+    }
+    @keyframes popIn { from { opacity: 0; transform: scale(0.97); } to { opacity: 1; transform: none; } }
+    .picker-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; padding: 4px 4px 10px; }
+    .picker-header > div { display: flex; flex-direction: column; }
+    .picker-header .icon-button { width: 32px; height: 32px; font-size: 13px; }
+    .picker-options { display: flex; flex-direction: column; gap: 6px; }
+    .picker-divider { font-size: 12px; font-weight: 600; color: var(--color-muted); padding: 8px 4px 2px; }
+    .picker-option {
+      display: flex; align-items: center; gap: 10px; width: 100%; text-align: right;
+      background: var(--color-surface); color: var(--color-text); border: 1.5px solid var(--color-border);
+      border-radius: 12px; padding: 10px 12px; font-weight: 400;
+    }
+    .picker-option.current { background: hsl(var(--hue, 250), 85%, 95%); border-color: hsl(var(--hue, 250), 60%, 55%); }
+    .picker-option.regular-option { --hue: 250; }
+    .picker-dot { flex: none; width: 12px; height: 12px; border-radius: 50%; background: hsl(var(--hue, 250), 65%, 50%); }
+    .picker-option.regular-option .picker-dot { background: #c9c4dd; }
+    .picker-text { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+    .picker-check { flex: none; width: 18px; font-weight: 700; color: hsl(var(--hue, 250), 60%, 40%); }
+
+    @media (max-width: 600px) {
+      .picker-backdrop { background: rgba(30, 27, 58, 0.35); }
+      .slot-picker { left: 0 !important; right: 0; bottom: 0; top: auto !important; width: auto; max-height: 75vh; border-radius: 20px 20px 0 0; padding: 16px 16px 24px; }
+      .step-buttons { order: -1; }
+    }
+
     .print-only { display: none; }
     .busy-overlay { position: fixed; inset: 0; background: rgba(244, 242, 251, 0.55); backdrop-filter: blur(2px); display: flex; align-items: center; justify-content: center; z-index: 10; }
     .busy-overlay span { display: flex; align-items: center; gap: 10px; background: var(--color-surface); border-radius: 999px; padding: 12px 22px; box-shadow: var(--shadow-card); font-weight: 500; }
@@ -208,6 +285,7 @@ const PAGE_HTML = String.raw`<!DOCTYPE html>
       .print-only { display: block; }
       main { padding: 0; }
       .card, .timetable-wrapper { border: none; padding: 0; box-shadow: none; }
+      .slot { min-height: 0; border-width: 1px; }
       table.timetable { min-width: 0; }
       table.timetable th, table.timetable td { border: 1px solid #ccc; }
       .columns { display: block; }
@@ -242,19 +320,20 @@ const PAGE_HTML = String.raw`<!DOCTYPE html>
     </header>
     <div id="closedBanner" class="banner no-print" hidden>השיבוץ סגור כרגע. אפשר רק לצפות.</div>
     <nav class="tabs no-print" id="tabBar">
-      <button type="button" data-tab="lessonTab" class="active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.9 6.2 6.6.6-5 4.5 1.5 6.5L12 16.5 6 19.8l1.5-6.5-5-4.5 6.6-.6z"/></svg>שיבוץ לפי שיעור</button>
-      <button type="button" data-tab="studentTab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>שיבוץ לפי תלמיד</button>
-      <button type="button" data-tab="classTab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>מערכת כיתתית</button>
+      <button type="button" data-tab="studentTab" class="active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>מערכת שעות</button>
+      <button type="button" data-tab="lessonTab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.9 6.2 6.6.6-5 4.5 1.5 6.5L12 16.5 6 19.8l1.5-6.5-5-4.5 6.6-.6z"/></svg>רשימות לפי שיעור</button>
       <button type="button" data-tab="manageStudentsTab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-3.5 3-5.5 7-5.5s7 2 7 5.5M18 8v6M15 11h6"/></svg>ניהול תלמידים</button>
     </nav>
     <div id="statusMessage" class="status no-print" hidden></div>
     <main>
-      <section id="lessonTab" class="tab-panel"></section>
-      <section id="studentTab" class="tab-panel" hidden></section>
-      <section id="classTab" class="tab-panel" hidden></section>
+      <section id="studentTab" class="tab-panel"></section>
+      <section id="lessonTab" class="tab-panel" hidden></section>
       <section id="manageStudentsTab" class="tab-panel" hidden></section>
     </main>
   </div>
+
+  <div id="pickerBackdrop" class="picker-backdrop no-print" hidden></div>
+  <div id="slotPicker" class="slot-picker no-print" role="dialog" aria-modal="true" hidden></div>
 
   <div id="busyOverlay" class="busy-overlay no-print" hidden><span>רגע…</span></div>
 
@@ -266,7 +345,7 @@ const PAGE_HTML = String.raw`<!DOCTYPE html>
   let sessionToken = null;
   let applicationData = null;
   let indexes = null;
-  let activeTabId = 'lessonTab';
+  let activeTabId = 'studentTab';
   let statusTimer = null;
 
   const selection = {
@@ -275,7 +354,6 @@ const PAGE_HTML = String.raw`<!DOCTYPE html>
     lessonNameFilter: '',
     studentClassId: '',
     studentId: '',
-    timetableClassId: '',
     manageClassId: ''
   };
 
@@ -561,7 +639,6 @@ const PAGE_HTML = String.raw`<!DOCTYPE html>
     if (!studentsInClass.some(student => student.studentId === selection.studentId)) {
       selection.studentId = studentsInClass.length > 0 ? studentsInClass[0].studentId : '';
     }
-    if (!indexes.classById.has(selection.timetableClassId)) { selection.timetableClassId = firstClassId; }
     if (!indexes.classById.has(selection.manageClassId)) { selection.manageClassId = firstClassId; }
   }
 
@@ -635,7 +712,7 @@ const PAGE_HTML = String.raw`<!DOCTYPE html>
           if (!timeSlot) {
             return element('td', { className: 'no-slot' });
           }
-          return element('td', {}, renderCell(timeSlot));
+          return element('td', { className: 'slot-cell' }, renderCell(timeSlot));
         })
       ]);
     });
@@ -758,7 +835,12 @@ const PAGE_HTML = String.raw`<!DOCTYPE html>
     }));
   }
 
-  // ─────────────── לשונית: שיבוץ לפי תלמיד ───────────────
+  // ─────────────── לשונית: מערכת שעות (תלמיד) ───────────────
+
+  function selectStudent(studentId) {
+    selection.studentId = studentId;
+    renderStudentTab();
+  }
 
   function renderStudentTab() {
     const container = document.getElementById('studentTab');
@@ -768,105 +850,206 @@ const PAGE_HTML = String.raw`<!DOCTYPE html>
       return;
     }
     const studentsInClass = indexes.studentsByClass.get(selection.studentClassId) || [];
-    const toolbar = element('div', { className: 'toolbar no-print' }, [
+    const studentPosition = studentsInClass.findIndex(student => student.studentId === selection.studentId);
+    const previousStudent = studentPosition > 0 ? studentsInClass[studentPosition - 1] : null;
+    const nextStudent = studentPosition >= 0 && studentPosition < studentsInClass.length - 1 ? studentsInClass[studentPosition + 1] : null;
+
+    container.append(element('div', { className: 'toolbar picker-toolbar no-print' }, [
       element('label', {}, ['כיתה', classSelect(selection.studentClassId, value => {
         selection.studentClassId = value;
         const students = indexes.studentsByClass.get(value) || [];
-        selection.studentId = students.length > 0 ? students[0].studentId : '';
-        renderStudentTab();
+        selectStudent(students.length > 0 ? students[0].studentId : '');
       }, false)]),
-      element('label', {}, ['תלמיד/ה', element('select', {
+      element('label', { className: 'student-picker' }, ['תלמיד/ה', element('select', {
         disabled: studentsInClass.length === 0,
-        onChange: event => { selection.studentId = event.target.value; renderStudentTab(); }
+        onChange: event => selectStudent(event.target.value)
       }, studentsInClass.map(student => element('option', { value: student.studentId, text: student.studentName, selected: student.studentId === selection.studentId })))]),
+      element('div', { className: 'step-buttons' }, [
+        element('button', { type: 'button', className: 'secondary icon-button', title: 'התלמיד/ה הקודם/ת', 'aria-label': 'התלמיד/ה הקודם/ת', text: '→', disabled: !previousStudent, onClick: () => selectStudent(previousStudent.studentId) }),
+        element('button', { type: 'button', className: 'secondary icon-button', title: 'התלמיד/ה הבא/ה', 'aria-label': 'התלמיד/ה הבא/ה', text: '←', disabled: !nextStudent, onClick: () => selectStudent(nextStudent.studentId) })
+      ]),
       element('button', { type: 'button', className: 'secondary', text: 'הדפסה', onClick: () => window.print(), disabled: studentsInClass.length === 0 })
-    ]);
-    container.append(toolbar);
+    ]));
 
     const student = indexes.studentById.get(selection.studentId);
     if (!student) {
-      container.append(element('p', { className: 'empty', text: 'אין תלמידים בכיתה הזו. אפשר להוסיף בלשונית "ניהול תלמידים".' }));
+      container.append(element('div', { className: 'card' }, element('p', { className: 'empty', text: 'אין תלמידים בכיתה הזו. אפשר להוסיף בלשונית "ניהול תלמידים".' })));
       return;
     }
 
-    container.append(element('h2', {}, ['המערכת של ', student.studentName, ' — ', className(student.classId)]));
-    container.append(buildWeeklyTable(timeSlot => buildStudentCell(student, timeSlot)));
+    const studentAssignments = applicationData.assignments.filter(assignment => assignment.studentId === student.studentId);
+    container.append(element('div', { className: 'timetable-heading' }, [
+      element('h2', {}, [
+        element('span', { className: 'avatar', style: '--hue: ' + hueFor(student.studentId + student.studentName), text: initials(student.studentName) }),
+        student.studentName,
+        element('span', { className: 'secondary-text heading-class', text: className(student.classId) })
+      ]),
+      element('span', { className: 'chip count', text: studentAssignments.length === 0 ? 'אין שיעורים מיוחדים' : studentAssignments.length === 1 ? 'שיעור מיוחד אחד' : studentAssignments.length + ' שיעורים מיוחדים' })
+    ]));
+    container.append(element('div', { className: 'legend no-print' }, [
+      element('span', { className: 'legend-item' }, [element('span', { className: 'legend-swatch options' }), applicationData.assignmentOpen ? 'יש שיעור מיוחד בשעה הזו (לחצו לבחירה)' : 'יש שיעור מיוחד בשעה הזו']),
+      element('span', { className: 'legend-item' }, [element('span', { className: 'legend-swatch chosen' }), 'שובץ/ה לשיעור מיוחד'])
+    ]));
+    container.append(buildWeeklyTable(timeSlot => buildStudentSlot(student, timeSlot)));
   }
 
-  function buildStudentCell(student, timeSlot) {
+  function buildStudentSlot(student, timeSlot) {
     const regularLesson = indexes.regularLessonByClassAndTimeSlot.get(student.classId + '|' + timeSlot.timeSlotId);
+    const regularSubject = regularLesson && regularLesson.subject ? regularLesson.subject : '';
     const assignment = indexes.assignmentByStudentAndTimeSlot.get(student.studentId + '|' + timeSlot.timeSlotId);
     const lessonsInSlot = indexes.specialLessonsByTimeSlot.get(timeSlot.timeSlotId) || [];
-    const cellContent = [];
+    const canChoose = lessonsInSlot.length > 0 && applicationData.assignmentOpen;
 
-    if (regularLesson && regularLesson.subject) {
-      cellContent.push(element('div', { className: 'regular-lesson' + (assignment ? ' replaced' : ''), text: regularLesson.subject }));
-    }
-
+    let classNames = 'slot';
+    let style = null;
+    let content;
     if (assignment) {
       const lesson = indexes.specialLessonById.get(assignment.specialLessonId);
-      cellContent.push(element('div', { className: 'special-lesson', style: '--hue: ' + hueFor(lesson.specialLessonId) }, [
-        element('strong', { text: lesson.lessonName }),
-        lessonDetails(lesson) ? element('span', { className: 'secondary-text', text: lessonDetails(lesson) }) : null,
-        element('div', { className: 'actions no-print' }, element('button', {
-          type: 'button', className: 'danger', text: 'הסרה', disabled: !applicationData.assignmentOpen,
-          onClick: () => runAction('removeAssignment', [student.studentId, lesson.specialLessonId], student.studentName + ' הוסר/ה מ"' + lesson.lessonName + '".')
-        }))
-      ]));
-    } else if (lessonsInSlot.length > 0 && applicationData.assignmentOpen) {
-      cellContent.push(element('select', {
-        className: 'cell-select no-print',
-        onChange: event => {
-          const chosenLessonId = event.target.value;
-          if (!chosenLessonId) { return; }
-          const chosenLesson = indexes.specialLessonById.get(chosenLessonId);
-          runAction('assignStudentToLesson', [student.studentId, chosenLessonId], student.studentName + ' שובץ/ה ל"' + chosenLesson.lessonName + '".');
-        }
-      }, [
-        element('option', { value: '', text: 'שיבוץ לשיעור מיוחד…' }),
-        ...lessonsInSlot.map(lesson => element('option', { value: lesson.specialLessonId, text: lesson.lessonName }))
-      ]));
+      classNames += ' is-special';
+      style = '--hue: ' + hueFor(lesson.specialLessonId);
+      content = [
+        element('strong', { className: 'slot-title', text: lesson.lessonName }),
+        lessonDetails(lesson) ? element('span', { className: 'slot-detail', text: lessonDetails(lesson) }) : null,
+        regularSubject ? element('span', { className: 'slot-replaced', text: 'במקום ' + regularSubject }) : null
+      ];
+    } else {
+      content = [
+        regularSubject
+          ? element('span', { className: 'slot-title regular', text: regularSubject })
+          : element('span', { className: 'slot-free', text: 'שעה פנויה' }),
+        regularLesson && regularLesson.teacherName ? element('span', { className: 'slot-detail', text: regularLesson.teacherName }) : null
+      ];
+      if (lessonsInSlot.length > 0) {
+        classNames += ' has-options';
+        content.push(element('span', { className: 'slot-hint no-print', text: lessonsInSlot.length === 1 ? 'שיעור מיוחד אחד' : lessonsInSlot.length + ' שיעורים מיוחדים' }));
+      }
     }
-    return cellContent;
+    if (canChoose) {
+      classNames += ' clickable';
+    }
+    const slot = element('div', {
+      className: classNames,
+      style: style,
+      role: canChoose ? 'button' : null,
+      tabindex: canChoose ? '0' : null,
+      'aria-haspopup': canChoose ? 'dialog' : null
+    }, content);
+    if (canChoose) {
+      const open = () => openSlotPicker(slot, student, timeSlot);
+      slot.addEventListener('click', open);
+      slot.addEventListener('keydown', event => {
+        if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); open(); }
+      });
+    }
+    return slot;
   }
 
-  // ─────────────── לשונית: מערכת כיתתית ───────────────
+  // ─────────────── חלון בחירת שיעור למשבצת ───────────────
 
-  function renderClassTab() {
-    const container = document.getElementById('classTab');
-    container.replaceChildren();
-    if (applicationData.classes.length === 0) {
-      container.append(element('p', { className: 'empty', text: 'עדיין לא הוגדרו כיתות בלשונית Classes.' }));
+  let pickerAnchor = null;
+
+  function openSlotPicker(anchor, student, timeSlot) {
+    const picker = document.getElementById('slotPicker');
+    const regularLesson = indexes.regularLessonByClassAndTimeSlot.get(student.classId + '|' + timeSlot.timeSlotId);
+    const regularSubject = regularLesson && regularLesson.subject ? regularLesson.subject : '';
+    const assignment = indexes.assignmentByStudentAndTimeSlot.get(student.studentId + '|' + timeSlot.timeSlotId);
+    const currentLessonId = assignment ? assignment.specialLessonId : '';
+    const lessonsInSlot = (indexes.specialLessonsByTimeSlot.get(timeSlot.timeSlotId) || [])
+      .slice().sort((first, second) => compareHebrew(first.lessonName, second.lessonName));
+
+    function choose(lessonId) {
+      closeSlotPicker();
+      if (lessonId === currentLessonId) { return; }
+      const chosenLesson = lessonId ? indexes.specialLessonById.get(lessonId) : null;
+      const message = chosenLesson
+        ? student.studentName + ' שובץ/ה ל"' + chosenLesson.lessonName + '".'
+        : student.studentName + ' חזר/ה לשיעור הרגיל' + (regularSubject ? ' (' + regularSubject + ')' : '') + '.';
+      runAction('setStudentSlotLesson', [student.studentId, timeSlot.timeSlotId, lessonId], message);
+    }
+
+    function option(lessonId, title, detail, extra, hue) {
+      const isCurrent = lessonId === currentLessonId;
+      return element('button', {
+        type: 'button',
+        className: 'picker-option' + (isCurrent ? ' current' : '') + (lessonId ? '' : ' regular-option'),
+        style: hue === null ? null : '--hue: ' + hue,
+        'aria-pressed': isCurrent ? 'true' : 'false',
+        onClick: () => choose(lessonId)
+      }, [
+        element('span', { className: 'picker-dot' }),
+        element('span', { className: 'picker-text' }, [
+          element('strong', { text: title }),
+          detail ? element('span', { className: 'secondary-text', text: detail }) : null
+        ]),
+        extra,
+        element('span', { className: 'picker-check', text: isCurrent ? '✓' : '' })
+      ]);
+    }
+
+    picker.replaceChildren(
+      element('div', { className: 'picker-header' }, [
+        element('div', {}, [
+          element('strong', { text: timeSlotLabel(timeSlot.timeSlotId) }),
+          element('span', { className: 'secondary-text', text: student.studentName })
+        ]),
+        element('button', { type: 'button', className: 'secondary icon-button', 'aria-label': 'סגירה', text: '✕', onClick: closeSlotPicker })
+      ]),
+      element('div', { className: 'picker-options' }, [
+        option('', 'השיעור הרגיל', regularSubject || 'שעה פנויה', null, null),
+        element('div', { className: 'picker-divider', text: 'שיעורים מיוחדים בשעה הזו' }),
+        ...lessonsInSlot.map(lesson => {
+          const count = (indexes.assignmentsByLesson.get(lesson.specialLessonId) || []).length;
+          return option(lesson.specialLessonId, lesson.lessonName, lessonDetails(lesson),
+            element('span', { className: 'chip', text: count === 1 ? 'משובץ/ת אחד/ת' : count + ' משובצים' }), hueFor(lesson.specialLessonId));
+        })
+      ])
+    );
+
+    pickerAnchor = anchor;
+    anchor.classList.add('picker-open');
+    picker.hidden = false;
+    document.getElementById('pickerBackdrop').hidden = false;
+    positionSlotPicker();
+    const firstOption = picker.querySelector('.picker-option.current') || picker.querySelector('.picker-option');
+    if (firstOption) { firstOption.focus(); }
+  }
+
+  function positionSlotPicker() {
+    const picker = document.getElementById('slotPicker');
+    if (picker.hidden || !pickerAnchor) { return; }
+    if (window.matchMedia('(max-width: 600px)').matches) {
+      picker.style.top = picker.style.left = '';
       return;
     }
-    container.append(element('div', { className: 'toolbar no-print' }, [
-      element('label', {}, ['כיתה', classSelect(selection.timetableClassId, value => { selection.timetableClassId = value; renderClassTab(); }, false)]),
-      element('button', { type: 'button', className: 'secondary', text: 'הדפסה', onClick: () => window.print() })
-    ]));
-    container.append(element('h2', {}, ['מערכת שעות — ', className(selection.timetableClassId)]));
-
-    const studentsInClass = indexes.studentsByClass.get(selection.timetableClassId) || [];
-    container.append(buildWeeklyTable(timeSlot => {
-      const regularLesson = indexes.regularLessonByClassAndTimeSlot.get(selection.timetableClassId + '|' + timeSlot.timeSlotId);
-      const cellContent = [];
-      if (regularLesson && regularLesson.subject) {
-        cellContent.push(element('div', { className: 'regular-lesson' }, [
-          regularLesson.subject,
-          regularLesson.teacherName ? element('span', { className: 'secondary-text', text: ' · ' + regularLesson.teacherName }) : null
-        ]));
-      }
-      const studentsInSpecialLessons = studentsInClass.filter(student =>
-        indexes.assignmentByStudentAndTimeSlot.has(student.studentId + '|' + timeSlot.timeSlotId));
-      if (studentsInSpecialLessons.length > 0) {
-        cellContent.push(element('span', {
-          className: 'special-count',
-          text: studentsInSpecialLessons.length + ' תלמידים בשיעור מיוחד',
-          title: studentsInSpecialLessons.map(student => student.studentName).join(', ')
-        }));
-      }
-      return cellContent;
-    }));
+    const anchorRect = pickerAnchor.getBoundingClientRect();
+    const pickerRect = picker.getBoundingClientRect();
+    const margin = 8;
+    let top = anchorRect.bottom + margin;
+    if (top + pickerRect.height > window.innerHeight - margin) {
+      top = Math.max(margin, anchorRect.top - pickerRect.height - margin);
+    }
+    let left = anchorRect.right - pickerRect.width;
+    left = Math.min(Math.max(margin, left), window.innerWidth - pickerRect.width - margin);
+    picker.style.top = top + 'px';
+    picker.style.left = left + 'px';
   }
+
+  function closeSlotPicker() {
+    const picker = document.getElementById('slotPicker');
+    if (picker.hidden) { return; }
+    picker.hidden = true;
+    document.getElementById('pickerBackdrop').hidden = true;
+    if (pickerAnchor) {
+      pickerAnchor.classList.remove('picker-open');
+      if (document.body.contains(pickerAnchor)) { pickerAnchor.focus(); }
+    }
+    pickerAnchor = null;
+  }
+
+  document.getElementById('pickerBackdrop').addEventListener('click', closeSlotPicker);
+  document.addEventListener('keydown', event => { if (event.key === 'Escape') { closeSlotPicker(); } });
+  window.addEventListener('resize', positionSlotPicker);
+  window.addEventListener('scroll', positionSlotPicker, true);
 
   // ─────────────── לשונית: ניהול תלמידים ───────────────
 
@@ -932,13 +1115,13 @@ const PAGE_HTML = String.raw`<!DOCTYPE html>
 
   function renderActiveTab() {
     if (!applicationData) { return; }
+    closeSlotPicker();
     document.querySelectorAll('.tab-panel').forEach(panel => { panel.hidden = panel.id !== activeTabId; });
     document.querySelectorAll('#tabBar button').forEach(button => {
       button.classList.toggle('active', button.dataset.tab === activeTabId);
     });
     if (activeTabId === 'lessonTab') { renderLessonTab(); }
     if (activeTabId === 'studentTab') { renderStudentTab(); }
-    if (activeTabId === 'classTab') { renderClassTab(); }
     if (activeTabId === 'manageStudentsTab') { renderManageStudentsTab(); }
   }
 

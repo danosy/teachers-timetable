@@ -56,7 +56,8 @@ const API_ACTIONS = {
   addStudent: (...args) => addStudent(...args),
   removeStudent: (...args) => removeStudent(...args),
   assignStudentToLesson: (...args) => assignStudentToLesson(...args),
-  removeAssignment: (...args) => removeAssignment(...args)
+  removeAssignment: (...args) => removeAssignment(...args),
+  setStudentSlotLesson: (...args) => setStudentSlotLesson(...args)
 };
 
 function doPost(event) {
@@ -596,6 +597,59 @@ function removeAssignment(sessionToken, studentId, specialLessonId) {
       .filter(row => normalizeId(row.StudentId) === normalizedStudentId && normalizeId(row.SpecialLessonId) === normalizedLessonId)
       .map(row => row.rowNumber);
     deleteRows(SHEET_NAMES.assignments, matchingRowNumbers);
+  });
+  return buildClientData(teacher);
+}
+
+/**
+ * קובע מה התלמיד לומד במשבצת זמן אחת, בפעולה אחת:
+ * specialLessonId ריק = חזרה לשיעור הרגיל של הכיתה; אחרת = שיעור מיוחד באותה משבצת (מחליף שיעור מיוחד קודם, אם היה).
+ */
+function setStudentSlotLesson(sessionToken, studentId, timeSlotId, specialLessonId) {
+  const teacher = requireSession(sessionToken);
+  const normalizedStudentId = normalizeId(studentId);
+  const normalizedTimeSlotId = normalizeId(timeSlotId);
+  const normalizedLessonId = normalizeId(specialLessonId);
+
+  withScriptLock(() => {
+    if (!isAssignmentOpen()) {
+      throw new Error('השיבוץ סגור כרגע. אפשר רק לצפות.');
+    }
+    const student = readTable(SHEET_NAMES.students).find(row => normalizeId(row.StudentId) === normalizedStudentId);
+    if (!student) {
+      throw new Error('התלמיד לא נמצא. ייתכן שהוא הוסר.');
+    }
+    const specialLessons = readTable(SHEET_NAMES.specialLessons);
+    const lessonById = new Map(specialLessons.map(row => [normalizeId(row.SpecialLessonId), row]));
+    if (normalizedLessonId !== '') {
+      const lesson = lessonById.get(normalizedLessonId);
+      if (!lesson) {
+        throw new Error('השיעור המיוחד לא נמצא. ייתכן שהוא הוסר.');
+      }
+      if (normalizeId(lesson.TimeSlotId) !== normalizedTimeSlotId) {
+        throw new Error('השיעור "' + normalizeId(lesson.LessonName) + '" לא מתקיים בשעה הזו.');
+      }
+    }
+
+    const rowsInSlot = readTable(SHEET_NAMES.assignments).filter(row => {
+      const assignedLesson = lessonById.get(normalizeId(row.SpecialLessonId));
+      return normalizeId(row.StudentId) === normalizedStudentId &&
+        assignedLesson && normalizeId(assignedLesson.TimeSlotId) === normalizedTimeSlotId;
+    });
+    const alreadyThere = rowsInSlot.length === 1 && normalizeId(rowsInSlot[0].SpecialLessonId) === normalizedLessonId;
+    if (alreadyThere) {
+      return;
+    }
+    deleteRows(SHEET_NAMES.assignments, rowsInSlot.map(row => row.rowNumber));
+    if (normalizedLessonId !== '') {
+      appendRecord(SHEET_NAMES.assignments, {
+        StudentId: normalizedStudentId,
+        SpecialLessonId: normalizedLessonId,
+        TimeSlotId: normalizedTimeSlotId,
+        AssignedBy: teacher.displayName,
+        AssignedAt: currentDateTimeText()
+      });
+    }
   });
   return buildClientData(teacher);
 }
