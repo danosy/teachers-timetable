@@ -45,7 +45,7 @@ const PAGE_HTML = String.raw`<!DOCTYPE html>
     /* רקע: נוף בצבעי מים ברוח אנתרופוסופית. שכבה קבועה מאחורי הכול, גם בטלפון */
     body::before {
       content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
-      background: #efe6dc url("https://danosy.github.io/teachers-timetable/landscape.jpg") center bottom / cover no-repeat;
+      background: #efe6dc url("https://danosy.github.io/teachers-timetable/painting.jpg") center / cover no-repeat;
     }
     @media print { body::before { display: none; } }
     h1, h2 { font-family: var(--display); font-weight: 500; margin: 0; letter-spacing: -0.3px; }
