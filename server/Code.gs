@@ -467,7 +467,7 @@ function getInitialData(sessionToken) {
 }
 
 // לעדכן יחד עם APP_VERSION בדף (index.html) בכל פרסום
-const APP_VERSION = '25';
+const APP_VERSION = '26';
 
 function buildClientData(teacher) {
   const specialLessons = readTable(SHEET_NAMES.specialLessons)
@@ -626,6 +626,22 @@ function assertSubjectNotMissedTwice(student, targetTimeSlotId, assignmentRows, 
   }
 }
 
+/** כלל: כל שיעור מיוחד (לפי שם) פעם אחת בשבוע לכל תלמיד/ה. */
+function assertLessonNotTakenTwice(student, targetTimeSlotId, targetLesson, assignmentRows, lessonById) {
+  const studentId = normalizeId(student.StudentId);
+  const key = lessonNameKey(targetLesson.LessonName);
+  const taken = assignmentRows
+    .filter(row => normalizeId(row.StudentId) === studentId)
+    .map(row => lessonById.get(normalizeId(row.SpecialLessonId)))
+    .find(lesson => lesson && normalizeId(lesson.TimeSlotId) !== targetTimeSlotId && lessonNameKey(lesson.LessonName) === key);
+  if (taken) {
+    const timeSlot = readTable(SHEET_NAMES.timeSlots).find(row => normalizeId(row.TimeSlotId) === normalizeId(taken.TimeSlotId));
+    const when = timeSlot ? 'ביום ' + normalizeId(timeSlot.DayName) + ', שעה ' + normalizeId(timeSlot.PeriodNumber) : 'בשעה אחרת';
+    throw new Error(normalizeId(student.StudentName) + ' כבר משובץ/ת ל"' + normalizeId(taken.LessonName) + '" ' + when +
+      '. כל שיעור מיוחד אפשר לקחת רק פעם אחת בשבוע.');
+  }
+}
+
 function assignStudentToLesson(sessionToken, studentId, specialLessonId) {
   const teacher = requireSession(sessionToken);
   const normalizedStudentId = normalizeId(studentId);
@@ -668,6 +684,7 @@ function assignStudentToLesson(sessionToken, studentId, specialLessonId) {
       );
     }
     assertTimeSlotNotLocked(targetTimeSlotId);
+    assertLessonNotTakenTwice(student, targetTimeSlotId, lesson, readTable(SHEET_NAMES.assignments), lessonById);
     assertSubjectNotMissedTwice(student, targetTimeSlotId, readTable(SHEET_NAMES.assignments), lessonById);
 
     appendRecord(SHEET_NAMES.assignments, {
@@ -738,6 +755,7 @@ function setStudentSlotLesson(sessionToken, studentId, timeSlotId, specialLesson
     let remainingRows = assignmentRows;
     if (!alreadyThere && normalizedLessonId !== '') {
       assertTimeSlotNotLocked(normalizedTimeSlotId);
+      assertLessonNotTakenTwice(student, normalizedTimeSlotId, lessonById.get(normalizedLessonId), assignmentRows, lessonById);
       assertSubjectNotMissedTwice(student, normalizedTimeSlotId, assignmentRows, lessonById);
     }
     if (!alreadyThere) {

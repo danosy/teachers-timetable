@@ -437,7 +437,7 @@
 
   // כתובת השרת (Apps Script). משמשת כשהדף מתארח מחוץ לגוגל.
   // לעדכן יחד עם APP_VERSION בשרת בכל פרסום: דף ישן שנשאר פתוח יטען את עצמו מחדש
-  const APP_VERSION = '25';
+  const APP_VERSION = '26';
 
   const API_URL = 'https://script.google.com/macros/s/AKfycbymgjTRo7iOJHNDQDveLg9R0ZqGmqDgYFI1y6GMTZS_99zg70F6D56KES63ZXQUWJe45Q/exec';
 
@@ -750,6 +750,15 @@
     return clashing ? { subject: subject, timeSlotId: clashing.timeSlotId, lesson: indexes.specialLessonById.get(clashing.specialLessonId) } : null;
   }
 
+  /** השיבוץ של התלמיד/ה לשיעור באותו שם בשעה אחרת, או null. כל שיעור מיוחד פעם אחת בשבוע. */
+  function lessonTakenElsewhere(student, lesson, timeSlotId) {
+    return applicationData.assignments.find(assignment => {
+      if (assignment.studentId !== student.studentId || assignment.timeSlotId === timeSlotId) { return false; }
+      const other = indexes.specialLessonById.get(assignment.specialLessonId);
+      return Boolean(other) && sameLessonName(other.lessonName, lesson.lessonName);
+    }) || null;
+  }
+
   function lessonDetails(lesson) {
     return [lesson.teacherName, lesson.room].filter(Boolean).join(', ');
   }
@@ -883,7 +892,11 @@
     const lessonsInSlot = isLockedTimeSlot(timeSlot) ? [] : (indexes.specialLessonsByTimeSlot.get(timeSlot.timeSlotId) || []);
     // שעה שבה התלמיד/ה כבר מפספס/ת את אותו מקצוע בשעה אחרת: חסומה לגמרי
     const clash = !assignment && lessonsInSlot.length > 0 ? missedSubjectClash(student, timeSlot.timeSlotId) : null;
-    const canChoose = lessonsInSlot.length > 0 && applicationData.assignmentOpen && !clash;
+    // שיעורים שהתלמיד/ה כבר לוקח/ת בשעה אחרת לא מוצעים שוב (כל שיעור פעם אחת בשבוע)
+    const choosableLessons = lessonsInSlot.filter(lesson => !lessonTakenElsewhere(student, lesson, timeSlot.timeSlotId));
+    const allTaken = !assignment && lessonsInSlot.length > 0 && choosableLessons.length === 0
+      ? lessonTakenElsewhere(student, lessonsInSlot[0], timeSlot.timeSlotId) : null;
+    const canChoose = applicationData.assignmentOpen && (assignment ? lessonsInSlot.length > 0 : choosableLessons.length > 0 && !clash);
 
     let classNames = 'slot';
     let style = null;
@@ -915,9 +928,20 @@
           element('span', { text: 'כבר פוספס' }),
           clashTimeSlot ? element('span', { className: 'hint-where', text: '(' + clashTimeSlot.dayName + ' ' + clashTimeSlot.periodNumber + ')' }) : null
         ]));
-      } else if (lessonsInSlot.length > 0) {
+      } else if (allTaken) {
+        const takenTimeSlot = indexes.timeSlotById.get(allTaken.timeSlotId);
+        const takenLesson = indexes.specialLessonById.get(allTaken.specialLessonId);
+        classNames += ' is-blocked';
+        content.push(element('span', {
+          className: 'slot-hint blocked no-print',
+          title: student.studentName + ' כבר משובץ/ת ל"' + (takenLesson ? takenLesson.lessonName : '') + '" בשעה אחרת. כל שיעור מיוחד פעם אחת בשבוע.'
+        }, [
+          element('span', { text: 'כבר נבחר' }),
+          takenTimeSlot ? element('span', { className: 'hint-where', text: '(' + takenTimeSlot.dayName + ' ' + takenTimeSlot.periodNumber + ')' }) : null
+        ]));
+      } else if (choosableLessons.length > 0) {
         classNames += ' has-options';
-        content.push(element('span', { className: 'slot-hint no-print', text: lessonsInSlot.length === 1 ? 'אפשרות אחת' : lessonsInSlot.length + ' אפשרויות' }));
+        content.push(element('span', { className: 'slot-hint no-print', text: choosableLessons.length === 1 ? 'אפשרות אחת' : choosableLessons.length + ' אפשרויות' }));
       }
     }
     if (canChoose) {
@@ -1020,6 +1044,7 @@
     const assignment = indexes.assignmentByStudentAndTimeSlot.get(student.studentId + '|' + timeSlot.timeSlotId);
     const currentLessonId = assignment ? assignment.specialLessonId : '';
     const lessonsInSlot = (indexes.specialLessonsByTimeSlot.get(timeSlot.timeSlotId) || [])
+      .filter(lesson => lesson.specialLessonId === currentLessonId || !lessonTakenElsewhere(student, lesson, timeSlot.timeSlotId))
       .slice().sort((first, second) => compareHebrew(first.lessonName, second.lessonName));
 
     const clash = missedSubjectClash(student, timeSlot.timeSlotId);
