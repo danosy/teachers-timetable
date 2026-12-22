@@ -58,7 +58,10 @@ const API_ACTIONS = {
   assignStudentToLesson: (...args) => assignStudentToLesson(...args),
   removeAssignment: (...args) => removeAssignment(...args),
   setStudentSlotLesson: (...args) => setStudentSlotLesson(...args),
-  saveClassSchedule: (...args) => saveClassSchedule(...args)
+  saveClassSchedule: (...args) => saveClassSchedule(...args),
+  addClass: (...args) => addClass(...args),
+  renameClass: (...args) => renameClass(...args),
+  removeClass: (...args) => removeClass(...args)
 };
 
 function doPost(event) {
@@ -679,6 +682,101 @@ function setStudentSlotLesson(sessionToken, studentId, timeSlotId, specialLesson
   });
 }
 
+
+// ───────────────────────────── כיתות ─────────────────────────────
+
+const MAXIMUM_CLASS_NAME_LENGTH = 40;
+
+/** כותב מחדש את כל שורות הנתונים של לשונית, בבת אחת. records: אובייקטים לפי שמות העמודות. */
+function replaceTableRows(sheetName, records) {
+  const headers = SHEET_HEADERS[sheetName];
+  const sheet = getExistingSheet(sheetName);
+  const lastRow = sheet.getLastRow();
+  if (lastRow > 1) {
+    sheet.getRange(2, 1, lastRow - 1, headers.length).clearContent();
+  }
+  if (records.length > 0) {
+    sheet.getRange(2, 1, records.length, headers.length)
+      .setValues(records.map(record => headers.map(header => (record[header] === undefined ? '' : record[header]))));
+  }
+}
+
+function cleanClassName(className) {
+  const trimmedName = normalizeId(className).replace(/\s+/g, ' ');
+  if (trimmedName === '') {
+    throw new Error('יש לכתוב שם לכיתה.');
+  }
+  if (trimmedName.length > MAXIMUM_CLASS_NAME_LENGTH) {
+    throw new Error('שם הכיתה ארוך מדי (עד ' + MAXIMUM_CLASS_NAME_LENGTH + ' תווים).');
+  }
+  return trimmedName;
+}
+
+function assertClassNameFree(classes, className, exceptClassId) {
+  const taken = classes.some(row =>
+    normalizeId(row.ClassId) !== exceptClassId && normalizeId(row.ClassName).replace(/\s+/g, ' ') === className);
+  if (taken) {
+    throw new Error('כבר יש כיתה בשם "' + className + '".');
+  }
+}
+
+function addClass(sessionToken, className) {
+  const teacher = requireSession(sessionToken);
+  const cleanName = cleanClassName(className);
+  return withScriptLock(() => {
+    const classes = readTable(SHEET_NAMES.classes);
+    assertClassNameFree(classes, cleanName, null);
+    const existingIds = new Set(classes.map(row => normalizeId(row.ClassId)));
+    let classId;
+    do {
+      classId = 'C' + Utilities.getUuid().replace(/-/g, '').slice(0, 8);
+    } while (existingIds.has(classId));
+    appendRecord(SHEET_NAMES.classes, { ClassId: classId, ClassName: cleanName });
+    return buildClientData(teacher);
+  });
+}
+
+function renameClass(sessionToken, classId, newName) {
+  const teacher = requireSession(sessionToken);
+  const normalizedClassId = normalizeId(classId);
+  const cleanName = cleanClassName(newName);
+  return withScriptLock(() => {
+    const classes = readTable(SHEET_NAMES.classes);
+    const classRecord = classes.find(row => normalizeId(row.ClassId) === normalizedClassId);
+    if (!classRecord) {
+      throw new Error('הכיתה לא נמצאה. ייתכן שהיא הוסרה.');
+    }
+    assertClassNameFree(classes, cleanName, normalizedClassId);
+    const nameColumn = SHEET_HEADERS[SHEET_NAMES.classes].indexOf('ClassName') + 1;
+    getExistingSheet(SHEET_NAMES.classes).getRange(classRecord.rowNumber, nameColumn).setValue(cleanName);
+    return buildClientData(teacher);
+  });
+}
+
+/** מוחק כיתה, ואיתה את התלמידים שלה, את השיבוצים שלהם ואת המערכת שלה. */
+function removeClass(sessionToken, classId) {
+  const teacher = requireSession(sessionToken);
+  const normalizedClassId = normalizeId(classId);
+  return withScriptLock(() => {
+    const classes = readTable(SHEET_NAMES.classes);
+    if (!classes.some(row => normalizeId(row.ClassId) === normalizedClassId)) {
+      throw new Error('הכיתה לא נמצאה. ייתכן שהיא כבר הוסרה.');
+    }
+    const students = readTable(SHEET_NAMES.students);
+    const removedStudentIds = new Set(students
+      .filter(row => normalizeId(row.ClassId) === normalizedClassId)
+      .map(row => normalizeId(row.StudentId)));
+    replaceTableRows(SHEET_NAMES.assignments,
+      readTable(SHEET_NAMES.assignments).filter(row => !removedStudentIds.has(normalizeId(row.StudentId))));
+    replaceTableRows(SHEET_NAMES.classSchedule,
+      readTable(SHEET_NAMES.classSchedule).filter(row => normalizeId(row.ClassId) !== normalizedClassId));
+    replaceTableRows(SHEET_NAMES.students,
+      students.filter(row => normalizeId(row.ClassId) !== normalizedClassId));
+    replaceTableRows(SHEET_NAMES.classes,
+      classes.filter(row => normalizeId(row.ClassId) !== normalizedClassId));
+    return buildClientData(teacher);
+  });
+}
 
 const MAXIMUM_SUBJECT_LENGTH = 40;
 

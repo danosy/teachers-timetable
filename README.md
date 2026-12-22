@@ -2,6 +2,7 @@
 
 A web page where teachers assign students to special lessons. Each student can be in only one special lesson per time slot.
 
+Teachers can add, rename and delete classes on the **כיתות ותלמידים** screen (deleting a class also deletes its students, their assignments and its timetable).
 Teachers can also edit each class's regular timetable on the **עריכת מערכת** screen: add or remove lessons, then save.
 A day can't have an empty period between two lessons. Both the page and the server check this before anything is saved.
 
