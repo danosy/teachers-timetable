@@ -6,6 +6,8 @@ Teachers can add, rename and delete classes on the **ניהול** screen (deleti
 
 **Rule:** a student can take several special lessons a week, but can miss each regular subject only once a week. If a student already takes a special lesson in place of English, the timetable shows other English hours as "פוספס כבר השבוע" and the server refuses a second one. Hours with no regular lesson never count.
 
+When a page is published, raise `APP_VERSION` in both `index.html` and `server/Code.gs`: a page left open in a browser then reloads itself once instead of running old code.
+
 **Closed hours:** periods 1 and 2 (the main lesson) never have special lessons: they can't be added to those hours and students can't be assigned there. To change this, set `LockedPeriods` in the `Settings` tab (for example `1,2`, or empty to open every hour).
 
 Special lessons are defined once on the **ניהול** screen (name, and optionally teacher and room; they are kept in the `LessonCatalog` tab, which is created automatically). Each lesson in that list shows the hours it runs at; pick "הוספה לשעה…" to add an hour (it then runs at that hour for every class), or ✕ on an hour to remove it (students assigned to it go back to their regular lesson). In a student's timetable, only hours that have special lessons can be clicked, and the menu is only for choosing. Deleting a lesson from the list removes it from every hour, with its assignments.

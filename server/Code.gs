@@ -466,6 +466,9 @@ function getInitialData(sessionToken) {
   return buildClientData(teacher);
 }
 
+// לעדכן יחד עם APP_VERSION בדף (index.html) בכל פרסום
+const APP_VERSION = '24';
+
 function buildClientData(teacher) {
   const specialLessons = readTable(SHEET_NAMES.specialLessons)
     .filter(row => normalizeId(row.SpecialLessonId) !== '')
@@ -483,6 +486,7 @@ function buildClientData(teacher) {
       LessonName: lesson.lessonName, TeacherName: lesson.teacherName, Room: lesson.room
     }))),
     teacher: teacher,
+    appVersion: APP_VERSION,
     assignmentOpen: isAssignmentOpen(),
     lockedPeriodNumbers: readLockedPeriodNumbers(),
     classes: readTable(SHEET_NAMES.classes)

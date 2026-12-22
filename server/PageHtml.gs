@@ -439,6 +439,9 @@ const PAGE_HTML = String.raw`<!DOCTYPE html>
   }
 
   // כתובת השרת (Apps Script). משמשת כשהדף מתארח מחוץ לגוגל.
+  // לעדכן יחד עם APP_VERSION בשרת בכל פרסום: דף ישן שנשאר פתוח יטען את עצמו מחדש
+  const APP_VERSION = '24';
+
   const API_URL = 'https://script.google.com/macros/s/AKfycbymgjTRo7iOJHNDQDveLg9R0ZqGmqDgYFI1y6GMTZS_99zg70F6D56KES63ZXQUWJe45Q/exec';
 
   function callServer(functionName, ...functionArguments) {
@@ -589,7 +592,19 @@ const PAGE_HTML = String.raw`<!DOCTYPE html>
 
   // ─────────────── עיבוד נתונים ───────────────
 
+  /** אם בשרת יש גרסה חדשה יותר של הדף, טוענים מחדש (פעם אחת לכל גרסה). ההתחברות נשמרת. */
+  function reloadIfOutdated(serverVersion) {
+    if (!serverVersion || serverVersion === APP_VERSION || (window.google && google.script && google.script.run)) { return false; }
+    try {
+      if (window.sessionStorage.getItem('reloadedForVersion') === serverVersion) { return false; }
+      window.sessionStorage.setItem('reloadedForVersion', serverVersion);
+    } catch (error) { return false; }
+    window.location.replace(window.location.pathname + '?v=' + encodeURIComponent(serverVersion));
+    return true;
+  }
+
   function applyData(data) {
+    if (reloadIfOutdated(data.appVersion)) { return; }
     applicationData = data;
     indexes = buildIndexes(data);
     ensureValidSelection();
@@ -869,7 +884,9 @@ const PAGE_HTML = String.raw`<!DOCTYPE html>
     const assignment = indexes.assignmentByStudentAndTimeSlot.get(student.studentId + '|' + timeSlot.timeSlotId);
     // בשעות נעולות (השיעור הראשי) אי אפשר לבחור שיעור מיוחד
     const lessonsInSlot = isLockedTimeSlot(timeSlot) ? [] : (indexes.specialLessonsByTimeSlot.get(timeSlot.timeSlotId) || []);
-    const canChoose = lessonsInSlot.length > 0 && applicationData.assignmentOpen;
+    // שעה שבה התלמיד/ה כבר מפספס/ת את אותו מקצוע בשעה אחרת: חסומה לגמרי
+    const clash = !assignment && lessonsInSlot.length > 0 ? missedSubjectClash(student, timeSlot.timeSlotId) : null;
+    const canChoose = lessonsInSlot.length > 0 && applicationData.assignmentOpen && !clash;
 
     let classNames = 'slot';
     let style = null;
@@ -891,10 +908,14 @@ const PAGE_HTML = String.raw`<!DOCTYPE html>
           : element('span', { className: 'slot-free', text: 'שעה פנויה' }),
         regularLesson && regularLesson.teacherName ? element('span', { className: 'slot-detail', text: regularLesson.teacherName }) : null
       ];
-      const clash = lessonsInSlot.length > 0 ? missedSubjectClash(student, timeSlot.timeSlotId) : null;
       if (clash) {
+        const clashTimeSlot = indexes.timeSlotById.get(clash.timeSlotId);
         classNames += ' is-blocked';
-        content.push(element('span', { className: 'slot-hint blocked no-print', title: 'כבר מפספס/ת ' + clash.subject + ' השבוע', text: 'פוספס כבר השבוע' }));
+        content.push(element('span', {
+          className: 'slot-hint blocked no-print',
+          title: student.studentName + ' כבר מפספס/ת ' + clash.subject + ' השבוע, בשביל "' + (clash.lesson ? clash.lesson.lessonName : 'שיעור מיוחד') + '". אפשר לפספס כל מקצוע רק פעם אחת בשבוע.',
+          text: 'כבר פוספס' + (clashTimeSlot ? ' (' + clashTimeSlot.dayName + ' ' + clashTimeSlot.periodNumber + ')' : '')
+        }));
       } else if (lessonsInSlot.length > 0) {
         classNames += ' has-options';
         content.push(element('span', { className: 'slot-hint no-print', text: lessonsInSlot.length === 1 ? 'אפשרות אחת' : lessonsInSlot.length + ' אפשרויות' }));
