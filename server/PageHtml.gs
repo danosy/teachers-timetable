@@ -45,10 +45,10 @@ const PAGE_HTML = String.raw`<!DOCTYPE html>
     /* רקע: נוף בצבעי מים ברוח אנתרופוסופית. שכבה קבועה מאחורי הכול, גם בטלפון */
     /* הציור מוצג תמיד בשלמותו, בפרופורציות הנכונות. מסביבו: הרחבה רכה מהצבעים של הציור עצמו */
     body::before, body::after { content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none; }
-    body::before { background: #e9d9b5 url("https://danosy.github.io/teachers-timetable/painting-soft.jpg") center / cover no-repeat; }
-    body::after { background: url("https://danosy.github.io/teachers-timetable/painting.jpg") center / contain no-repeat; }
-    /* מסך עומד (טלפון): ממלאים את המסך ומתמקדים בילד ובעץ */
-    @media (max-aspect-ratio: 1/1) { body::after { background-size: cover; background-position: 38% center; } }
+    body::before { background: #e9d9b5 url("https://danosy.github.io/teachers-timetable/painting-wide-soft.jpg") center / cover no-repeat; }
+    body::after { background: url("https://danosy.github.io/teachers-timetable/painting-wide.jpg") 46% center / cover no-repeat; }
+    /* מסך עומד (טלפון): מתמקדים בילד ובעץ */
+    @media (max-aspect-ratio: 1/1) { body::after { background-position: 42% center; } }
     @media print { body::before, body::after { display: none; } }
     h1, h2 { font-family: var(--display); font-weight: 500; margin: 0; letter-spacing: -0.3px; }
     h1 { font-size: 30px; line-height: 1.1; }
