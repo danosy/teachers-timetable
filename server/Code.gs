@@ -223,6 +223,24 @@ function isAssignmentOpen() {
   return ['true', 'כן', 'yes', '1'].includes(String(value).trim().toLowerCase());
 }
 
+/**
+ * שעות שאי אפשר לשים בהן שיעור מיוחד ולא לשבץ אליהן (בכל יום). ברירת מחדל: 1,2 (השיעור הראשי).
+ * אפשר לשנות בלשונית Settings, במפתח LockedPeriods (למשל "1,2" או ריק כדי לפתוח הכול).
+ */
+function readLockedPeriodNumbers() {
+  const value = readSettings().LockedPeriods;
+  const text = value === undefined ? '1,2' : String(value);
+  return text.split(/[,\s]+/).map(part => parseInt(part, 10)).filter(number => number > 0);
+}
+
+/** זורק שגיאה אם השעה נעולה לשיעורים מיוחדים. */
+function assertTimeSlotNotLocked(timeSlotId) {
+  const timeSlot = readTable(SHEET_NAMES.timeSlots).find(row => normalizeId(row.TimeSlotId) === normalizeId(timeSlotId));
+  if (timeSlot && readLockedPeriodNumbers().indexOf(Number(timeSlot.PeriodNumber)) !== -1) {
+    throw new Error('בשעה ' + normalizeId(timeSlot.PeriodNumber) + ' (השיעור הראשי) אי אפשר לשבץ לשיעורים מיוחדים.');
+  }
+}
+
 /** מריץ פעולה תחת נעילה, כדי ששני מורים לא ישבצו את אותו תלמיד באותו רגע. */
 function withScriptLock(action) {
   const lock = LockService.getScriptLock();
@@ -262,7 +280,8 @@ function setupSpreadsheet() {
   if (readTable(SHEET_NAMES.settings).length === 0) {
     appendRecords(SHEET_NAMES.settings, [
       { Key: 'SchoolYear', Value: String(new Date().getFullYear()) },
-      { Key: 'AssignmentOpen', Value: 'כן' }
+      { Key: 'AssignmentOpen', Value: 'כן' },
+      { Key: 'LockedPeriods', Value: '1,2' }
     ]);
   }
 
@@ -465,6 +484,7 @@ function buildClientData(teacher) {
     }))),
     teacher: teacher,
     assignmentOpen: isAssignmentOpen(),
+    lockedPeriodNumbers: readLockedPeriodNumbers(),
     classes: readTable(SHEET_NAMES.classes)
       .filter(row => normalizeId(row.ClassId) !== '')
       .map(row => ({
@@ -643,6 +663,7 @@ function assignStudentToLesson(sessionToken, studentId, specialLessonId) {
         '" באותה שעה. יש להסיר את השיבוץ הקיים לפני שמשבצים לשיעור אחר.'
       );
     }
+    assertTimeSlotNotLocked(targetTimeSlotId);
     assertSubjectNotMissedTwice(student, targetTimeSlotId, readTable(SHEET_NAMES.assignments), lessonById);
 
     appendRecord(SHEET_NAMES.assignments, {
@@ -712,6 +733,7 @@ function setStudentSlotLesson(sessionToken, studentId, timeSlotId, specialLesson
     const alreadyThere = rowsInSlot.length === 1 && normalizeId(rowsInSlot[0].SpecialLessonId) === normalizedLessonId;
     let remainingRows = assignmentRows;
     if (!alreadyThere && normalizedLessonId !== '') {
+      assertTimeSlotNotLocked(normalizedTimeSlotId);
       assertSubjectNotMissedTwice(student, normalizedTimeSlotId, assignmentRows, lessonById);
     }
     if (!alreadyThere) {
@@ -923,6 +945,7 @@ function addLessonToTimeSlot(sessionToken, lessonName, timeSlotId) {
     if (!timeSlotKnown) {
       throw new Error('משבצת זמן לא מוכרת: ' + normalizedTimeSlotId);
     }
+    assertTimeSlotNotLocked(normalizedTimeSlotId);
     const scheduledRows = readScheduledLessonRows();
     const catalogEntry = readLessonCatalog(scheduledRows).find(entry => lessonNameKey(entry.lessonName) === key);
     if (!catalogEntry) {
@@ -1115,7 +1138,7 @@ function addSampleData() {
     { SpecialLessonId: 'L1', LessonName: 'רובוטיקה', TimeSlotId: buildTimeSlotId(1, 3), TeacherName: 'דני', Room: 'מעבדה' },
     { SpecialLessonId: 'L2', LessonName: 'אמנות', TimeSlotId: buildTimeSlotId(1, 3), TeacherName: 'רונית', Room: 'חדר אמנות' },
     { SpecialLessonId: 'L3', LessonName: 'מקהלה', TimeSlotId: buildTimeSlotId(3, 5), TeacherName: 'מיכל', Room: 'אולם' },
-    { SpecialLessonId: 'L4', LessonName: 'שחמט', TimeSlotId: buildTimeSlotId(5, 2), TeacherName: 'אבי', Room: 'ספרייה' }
+    { SpecialLessonId: 'L4', LessonName: 'שחמט', TimeSlotId: buildTimeSlotId(5, 4), TeacherName: 'אבי', Room: 'ספרייה' }
   ]);
 
   showMessage('נתוני הדוגמה נוספו.');

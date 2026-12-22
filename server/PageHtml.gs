@@ -282,6 +282,7 @@ const PAGE_HTML = String.raw`<!DOCTYPE html>
     .lesson-hours { flex: 1; min-width: 220px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
     .lesson-hours > .secondary-text { font-size: 13.5px; }
     .hour-chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 4px 3px 10px; border-radius: 999px; background: var(--special); box-shadow: inset 0 0 0 1px var(--special-line); color: var(--special-ink); font-size: 13.5px; font-weight: 600; }
+    .hour-chip.locked { background: #f3f1ec; box-shadow: inset 0 0 0 1px var(--rule-strong); color: var(--faint); text-decoration: line-through; }
     .hour-count { font-weight: 400; font-size: 12.5px; opacity: 0.8; }
     .hour-remove { width: 22px; height: 22px; padding: 0; border-radius: 50%; border: none; background: transparent; color: var(--special-ink); font-size: 11px; }
     .hour-remove:hover:not(:disabled) { background: rgba(109, 79, 13, 0.12); border: none; }
@@ -713,6 +714,10 @@ const PAGE_HTML = String.raw`<!DOCTYPE html>
     ]);
   }
 
+  function isLockedTimeSlot(timeSlot) {
+    return Boolean(timeSlot) && (applicationData.lockedPeriodNumbers || []).indexOf(Number(timeSlot.periodNumber)) !== -1;
+  }
+
   function subjectKey(subject) {
     return String(subject || '').replace(/\s+/g, ' ').trim().toLowerCase();
   }
@@ -834,7 +839,7 @@ const PAGE_HTML = String.raw`<!DOCTYPE html>
     }
 
     const studentAssignments = applicationData.assignments.filter(assignment => assignment.studentId === student.studentId);
-    const slotsWithOptions = applicationData.timeSlots.filter(timeSlot => (indexes.specialLessonsByTimeSlot.get(timeSlot.timeSlotId) || []).length > 0).length;
+    const slotsWithOptions = applicationData.timeSlots.filter(timeSlot => !isLockedTimeSlot(timeSlot) && (indexes.specialLessonsByTimeSlot.get(timeSlot.timeSlotId) || []).length > 0).length;
     const chosenText = studentAssignments.length === 0 ? 'עוד לא נבחרו שיעורים מיוחדים'
       : studentAssignments.length === 1 ? 'שיעור מיוחד אחד' : studentAssignments.length + ' שיעורים מיוחדים';
     container.append(element('div', { className: 'timetable-heading' }, [
@@ -862,7 +867,8 @@ const PAGE_HTML = String.raw`<!DOCTYPE html>
     const regularLesson = indexes.regularLessonByClassAndTimeSlot.get(student.classId + '|' + timeSlot.timeSlotId);
     const regularSubject = regularLesson && regularLesson.subject ? regularLesson.subject : '';
     const assignment = indexes.assignmentByStudentAndTimeSlot.get(student.studentId + '|' + timeSlot.timeSlotId);
-    const lessonsInSlot = indexes.specialLessonsByTimeSlot.get(timeSlot.timeSlotId) || [];
+    // בשעות נעולות (השיעור הראשי) אי אפשר לבחור שיעור מיוחד
+    const lessonsInSlot = isLockedTimeSlot(timeSlot) ? [] : (indexes.specialLessonsByTimeSlot.get(timeSlot.timeSlotId) || []);
     const canChoose = lessonsInSlot.length > 0 && applicationData.assignmentOpen;
 
     let classNames = 'slot';
@@ -1211,7 +1217,8 @@ const PAGE_HTML = String.raw`<!DOCTYPE html>
         const timeSlot = indexes.timeSlotById.get(lesson.timeSlotId);
         const count = (indexes.assignmentsByLesson.get(lesson.specialLessonId) || []).length;
         const shortLabel = timeSlot ? timeSlot.dayName + ' ' + timeSlot.periodNumber : lesson.timeSlotId;
-        return element('span', { className: 'hour-chip', title: timeSlotLabel(lesson.timeSlotId) }, [
+        const locked = isLockedTimeSlot(timeSlot);
+        return element('span', { className: 'hour-chip' + (locked ? ' locked' : ''), title: timeSlotLabel(lesson.timeSlotId) + (locked ? ' — שעה נעולה: אי אפשר לבחור בה שיעור מיוחד' : '') }, [
           element('span', { text: shortLabel }),
           count > 0 ? element('span', { className: 'hour-count', text: count === 1 ? 'משובץ/ת 1' : count + ' משובצים' }) : null,
           element('button', {
@@ -1225,7 +1232,7 @@ const PAGE_HTML = String.raw`<!DOCTYPE html>
       const hourChoice = element('select', { className: 'hour-select', 'aria-label': 'שעה להוספת ' + entry.lessonName },
         [element('option', { value: '', text: 'הוספה לשעה…' })].concat(indexes.orderedDayNames.map(dayName => element('optgroup', { label: 'יום ' + dayName },
           applicationData.timeSlots
-            .filter(timeSlot => timeSlot.dayName === dayName && !usedTimeSlotIds.has(timeSlot.timeSlotId))
+            .filter(timeSlot => timeSlot.dayName === dayName && !usedTimeSlotIds.has(timeSlot.timeSlotId) && !isLockedTimeSlot(timeSlot))
             .sort((first, second) => first.periodNumber - second.periodNumber)
             .map(timeSlot => element('option', {
               value: timeSlot.timeSlotId,
@@ -1267,7 +1274,7 @@ const PAGE_HTML = String.raw`<!DOCTYPE html>
 
     return element('div', { className: 'card', id: 'lessonCatalogCard' }, [
       element('h2', { text: 'שיעורים מיוחדים' }),
-      element('p', { className: 'card-note', text: 'מגדירים שיעור פעם אחת, ואז בוחרים באילו שעות הוא מתקיים (לכל הכיתות). במערכת של התלמיד/ה אפשר ללחוץ רק על שעות שיש בהן שיעור מיוחד.' }),
+      element('p', { className: 'card-note', text: 'מגדירים שיעור פעם אחת, ואז בוחרים באילו שעות הוא מתקיים (לכל הכיתות). ' + ((applicationData.lockedPeriodNumbers || []).length ? 'בשעות ' + applicationData.lockedPeriodNumbers.join(' ו-') + ' (השיעור הראשי) אין שיעורים מיוחדים.' : '') }),
       addForm,
       rows.length === 0
         ? element('p', { className: 'empty', text: 'אין עדיין שיעורים מיוחדים.' })
