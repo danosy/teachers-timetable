@@ -157,22 +157,31 @@ function normalizeId(value) {
   return String(value === null || value === undefined ? '' : value).trim();
 }
 
+let cachedTimeZone = null;
+/** אזור הזמן של הגיליון, נקרא פעם אחת בכל בקשה (כל קריאה לגוגל עולה זמן). */
+function spreadsheetTimeZone() {
+  if (!cachedTimeZone) {
+    cachedTimeZone = getSpreadsheet().getSpreadsheetTimeZone();
+  }
+  return cachedTimeZone;
+}
+
 function formatTimeValue(value) {
   if (value instanceof Date) {
-    return Utilities.formatDate(value, getSpreadsheet().getSpreadsheetTimeZone(), 'HH:mm');
+    return Utilities.formatDate(value, spreadsheetTimeZone(), 'HH:mm');
   }
   return normalizeId(value);
 }
 
 function formatDateTimeValue(value) {
   if (value instanceof Date) {
-    return Utilities.formatDate(value, getSpreadsheet().getSpreadsheetTimeZone(), 'dd/MM/yyyy HH:mm');
+    return Utilities.formatDate(value, spreadsheetTimeZone(), 'dd/MM/yyyy HH:mm');
   }
   return normalizeId(value);
 }
 
 function currentDateTimeText() {
-  return Utilities.formatDate(new Date(), getSpreadsheet().getSpreadsheetTimeZone(), 'dd/MM/yyyy HH:mm');
+  return Utilities.formatDate(new Date(), spreadsheetTimeZone(), 'dd/MM/yyyy HH:mm');
 }
 
 function readSettings() {
@@ -394,7 +403,8 @@ function login(username, password) {
     displayName: normalizeId(teacher.DisplayName) || normalizeId(teacher.Username)
   };
   cache.put('session_' + sessionToken, JSON.stringify(sessionTeacher), SESSION_DURATION_SECONDS);
-  return { sessionToken: sessionToken, teacher: sessionTeacher };
+  // הנתונים נשלחים כבר עם הכניסה, כדי לחסוך בקשה נוספת לשרת
+  return { sessionToken: sessionToken, teacher: sessionTeacher, data: buildClientData(sessionTeacher) };
 }
 
 function logout(sessionToken) {
@@ -463,17 +473,22 @@ function buildClientData(teacher) {
         teacherName: normalizeId(row.TeacherName)
       })),
     specialLessons: specialLessons,
-    assignments: readTable(SHEET_NAMES.assignments)
-      .filter(row => timeSlotByLessonId.has(normalizeId(row.SpecialLessonId)))
-      .map(row => ({
-        studentId: normalizeId(row.StudentId),
-        specialLessonId: normalizeId(row.SpecialLessonId),
-        // המשבצת נלקחת תמיד מהשיעור עצמו, גם אם שעת השיעור שונתה בגיליון
-        timeSlotId: timeSlotByLessonId.get(normalizeId(row.SpecialLessonId)),
-        assignedBy: normalizeId(row.AssignedBy),
-        assignedAt: formatDateTimeValue(row.AssignedAt)
-      }))
+    assignments: toClientAssignments(readTable(SHEET_NAMES.assignments), timeSlotByLessonId)
   };
+}
+
+/** ממיר שורות מהלשונית Assignments לצורה שהממשק מקבל. */
+function toClientAssignments(rows, timeSlotByLessonId) {
+  return rows
+    .filter(row => timeSlotByLessonId.has(normalizeId(row.SpecialLessonId)))
+    .map(row => ({
+      studentId: normalizeId(row.StudentId),
+      specialLessonId: normalizeId(row.SpecialLessonId),
+      // המשבצת נלקחת תמיד מהשיעור עצמו, גם אם שעת השיעור שונתה בגיליון
+      timeSlotId: timeSlotByLessonId.get(normalizeId(row.SpecialLessonId)),
+      assignedBy: normalizeId(row.AssignedBy),
+      assignedAt: formatDateTimeValue(row.AssignedAt)
+    }));
 }
 
 // ───────────────────────────── פעולות של מורים ─────────────────────────────
@@ -611,7 +626,7 @@ function setStudentSlotLesson(sessionToken, studentId, timeSlotId, specialLesson
   const normalizedTimeSlotId = normalizeId(timeSlotId);
   const normalizedLessonId = normalizeId(specialLessonId);
 
-  withScriptLock(() => {
+  return withScriptLock(() => {
     if (!isAssignmentOpen()) {
       throw new Error('השיבוץ סגור כרגע. אפשר רק לצפות.');
     }
@@ -631,28 +646,38 @@ function setStudentSlotLesson(sessionToken, studentId, timeSlotId, specialLesson
       }
     }
 
-    const rowsInSlot = readTable(SHEET_NAMES.assignments).filter(row => {
+    const assignmentRows = readTable(SHEET_NAMES.assignments);
+    const rowsInSlot = assignmentRows.filter(row => {
       const assignedLesson = lessonById.get(normalizeId(row.SpecialLessonId));
       return normalizeId(row.StudentId) === normalizedStudentId &&
         assignedLesson && normalizeId(assignedLesson.TimeSlotId) === normalizedTimeSlotId;
     });
     const alreadyThere = rowsInSlot.length === 1 && normalizeId(rowsInSlot[0].SpecialLessonId) === normalizedLessonId;
-    if (alreadyThere) {
-      return;
+    let remainingRows = assignmentRows;
+    if (!alreadyThere) {
+      deleteRows(SHEET_NAMES.assignments, rowsInSlot.map(row => row.rowNumber));
+      remainingRows = assignmentRows.filter(row => rowsInSlot.indexOf(row) === -1);
+      if (normalizedLessonId !== '') {
+        const newRecord = {
+          StudentId: normalizedStudentId,
+          SpecialLessonId: normalizedLessonId,
+          TimeSlotId: normalizedTimeSlotId,
+          AssignedBy: teacher.displayName,
+          AssignedAt: currentDateTimeText()
+        };
+        appendRecord(SHEET_NAMES.assignments, newRecord);
+        remainingRows = remainingRows.concat([newRecord]);
+      }
     }
-    deleteRows(SHEET_NAMES.assignments, rowsInSlot.map(row => row.rowNumber));
-    if (normalizedLessonId !== '') {
-      appendRecord(SHEET_NAMES.assignments, {
-        StudentId: normalizedStudentId,
-        SpecialLessonId: normalizedLessonId,
-        TimeSlotId: normalizedTimeSlotId,
-        AssignedBy: teacher.displayName,
-        AssignedAt: currentDateTimeText()
-      });
-    }
+    // תשובה קלה: רק רשימת השיבוצים המעודכנת, בלי לקרוא שוב את כל הגיליון
+    const timeSlotByLessonId = new Map(specialLessons
+      .filter(row => normalizeId(row.SpecialLessonId) !== '')
+      .map(row => [normalizeId(row.SpecialLessonId), normalizeId(row.TimeSlotId)]));
+    return { assignmentOpen: true, assignments: toClientAssignments(remainingRows, timeSlotByLessonId) };
   });
-  return buildClientData(teacher);
 }
+
+
 
 // ───────────────────────────── נתוני דוגמה ─────────────────────────────
 
