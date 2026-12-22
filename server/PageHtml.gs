@@ -60,7 +60,7 @@ const PAGE_HTML = String.raw`<!DOCTYPE html>
       background-repeat: no-repeat; background-position: 100% 62%; background-size: 100% 74%;
       -webkit-box-decoration-break: clone; box-decoration-break: clone;
     }
-    .option-mark { display: inline-block; width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid var(--pen); flex: none; }
+    .option-mark { display: inline-block; width: 16px; height: 12px; border-radius: 3px; flex: none; background: #e6ecfb; box-shadow: inset 0 0 0 1.5px var(--pen); }
 
     /* ── כפתורים ושדות ── */
     button, select, input {
@@ -172,8 +172,13 @@ const PAGE_HTML = String.raw`<!DOCTYPE html>
     .slot-free { font-size: 14px; color: var(--faint); }
 
     /* שעה שיש בה שיעורים מיוחדים: עיגול עט כחול */
-    .slot-hint { display: inline-flex; align-items: center; gap: 6px; margin-top: auto; padding-top: 8px; font-size: 13.5px; font-weight: 600; color: var(--pen); }
-    .slot-hint::before { content: ''; width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid var(--pen); }
+    td.slot-cell:has(.slot.has-options) { background: #e9eefb; }
+    .slot.has-options { box-shadow: inset 0 0 0 1.5px rgba(39, 71, 163, 0.55); }
+    .slot-hint { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; margin-top: auto; padding: 3px 10px 3px 9px; border-radius: 999px; font-size: 13px; font-weight: 600; color: #fff; background: var(--pen); box-shadow: 0 4px 10px -4px rgba(39, 71, 163, 0.6); }
+    .slot-hint::before { content: '+'; font-size: 15px; line-height: 1; font-weight: 500; }
+    .slot-cell .slot-hint { margin-top: auto; }
+    .slot.has-options .slot-title { margin-bottom: 8px; }
+    @media (hover: hover) { .slot.has-options.clickable:hover { background: #dde5fa; } .slot.has-options.clickable:hover .slot-hint { background: var(--pen-dark); } }
 
     /* שיעור מיוחד שנבחר: כל המשבצת נצבעת בזהב, עם תווית, והשיעור הרגיל מחוק */
     td.slot-cell:has(.slot.is-special) { background: var(--special); }
