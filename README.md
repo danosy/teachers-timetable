@@ -22,6 +22,7 @@ The spreadsheet has a "מערכת שעות" menu:
 - **הוספת מורה / איפוס סיסמה**: adds a teacher or resets a password. Run once per teacher.
 - **הוספת נתוני דוגמה**: adds sample data, for testing only.
 - **הקמה מהירה לבדיקה**: creates a `test` teacher with a random password, plus sample data.
+- **איפוס לנתוני דוגמה: כיתה אחת (כיתת שיבולת)**: deletes all classes, students, timetables, special lessons and assignments, and adds one sample class. Teachers and passwords stay. It asks before deleting.
 
 To open or close assignment: on the Settings tab, set `AssignmentOpen` to "כן" (open) or "לא" (view only).
 

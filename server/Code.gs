@@ -84,6 +84,7 @@ function onOpen() {
     .addSeparator()
     .addItem('הוספת נתוני דוגמה (לבדיקה בלבד)', 'addSampleData')
     .addItem('הקמה מהירה לבדיקה (מורה + נתוני דוגמה)', 'quickTestSetup')
+    .addItem('איפוס לנתוני דוגמה: כיתה אחת (כיתת שיבולת)', 'resetToSampleData')
     .addToUi();
 }
 
@@ -790,13 +791,11 @@ function addSampleData() {
   }
 
   appendRecords(SHEET_NAMES.classes, [
-    { ClassId: '7-1', ClassName: 'ז׳1' },
-    { ClassId: '7-2', ClassName: 'ז׳2' }
+    { ClassId: 'shibolet', ClassName: 'כיתת שיבולת' }
   ]);
 
   const sampleStudentNames = {
-    '7-1': ['נועה לוי', 'איתי כהן', 'מאיה פרץ', 'יונתן ביטון'],
-    '7-2': ['תמר אברהם', 'עומר דהן', 'שירה מזרחי', 'אורי פרידמן']
+    'shibolet': ['נועה לוי', 'איתי כהן', 'מאיה פרץ', 'יונתן ביטון', 'תמר אברהם', 'עומר דהן']
   };
   const studentRecords = [];
   Object.keys(sampleStudentNames).forEach(classId => {
@@ -814,7 +813,7 @@ function addSampleData() {
 
   const subjects = ['מתמטיקה', 'אנגלית', 'עברית', 'מדעים', 'היסטוריה', 'תנ״ך', 'חינוך גופני', 'גאוגרפיה'];
   const scheduleRecords = [];
-  ['7-1', '7-2'].forEach((classId, classIndex) => {
+  Object.keys(sampleStudentNames).forEach((classId, classIndex) => {
     DAY_NAMES.forEach((dayName, dayIndex) => {
       const periodsThisDay = dayName === 'שישי' ? 4 : 6;
       for (let periodNumber = 1; periodNumber <= periodsThisDay; periodNumber++) {
@@ -837,6 +836,33 @@ function addSampleData() {
   ]);
 
   showMessage('נתוני הדוגמה נוספו.');
+}
+
+/**
+ * מוחק את כל הכיתות, התלמידים, המערכות, השיעורים המיוחדים והשיבוצים, ומוסיף מחדש נתוני דוגמה של כיתה אחת.
+ * מורים והגדרות נשארים. שואל לפני שמוחק.
+ */
+function resetToSampleData() {
+  const ui = SpreadsheetApp.getUi();
+  const answer = ui.alert(
+    'איפוס לנתוני דוגמה',
+    'כל הכיתות, התלמידים, המערכות, השיעורים המיוחדים והשיבוצים יימחקו, ובמקומם תיווצר כיתה אחת לדוגמה: כיתת שיבולת.\nהמורים והסיסמאות נשארים.\n\nלהמשיך?',
+    ui.ButtonSet.YES_NO
+  );
+  if (answer !== ui.Button.YES) {
+    return;
+  }
+  withScriptLock(() => {
+    [SHEET_NAMES.classes, SHEET_NAMES.students, SHEET_NAMES.classSchedule, SHEET_NAMES.specialLessons, SHEET_NAMES.assignments]
+      .forEach(sheetName => {
+        const sheet = getExistingSheet(sheetName);
+        const lastRow = sheet.getLastRow();
+        if (lastRow > 1) {
+          sheet.getRange(2, 1, lastRow - 1, SHEET_HEADERS[sheetName].length).clearContent();
+        }
+      });
+    addSampleData();
+  });
 }
 
 /** לבדיקה: יוצר מורה בשם test עם סיסמה אקראית ומוסיף נתוני דוגמה, בלחיצה אחת. */
