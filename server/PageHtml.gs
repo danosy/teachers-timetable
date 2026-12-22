@@ -13,291 +13,390 @@ const PAGE_HTML = String.raw`<!DOCTYPE html>
   <title>מערכת שיבוץ שיעורים</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
     :root {
-      --color-background: #f4f2fb;
-      --color-surface: #ffffff;
-      --color-border: #e6e2f3;
-      --color-text: #1e1b3a;
-      --color-muted: #6e6a8a;
-      --color-primary: #5b47e0;
-      --color-primary-dark: #4532c4;
-      --color-primary-soft: #eeebff;
-      --color-accent: #ff8a4c;
-      --color-special: #fff6e5;
-      --color-special-border: #f5b748;
-      --color-danger: #d93a4a;
-      --color-danger-soft: #fdecee;
-      --color-success: #15996b;
-      --color-success-soft: #e3f7ef;
-      --color-disabled: #f1eff8;
-      --color-option: #ff9d5c;
-      --color-option-soft: #fff4ec;
-      --color-option-text: #c4561a;
-      --shadow-card: 0 1px 2px rgba(30, 27, 58, 0.04), 0 8px 24px rgba(30, 27, 58, 0.06);
-      --shadow-raised: 0 10px 30px rgba(91, 71, 224, 0.18);
-      --radius: 16px;
+      --ink: #1d1640;
+      --muted: #6f6893;
+      --line: rgba(120, 100, 200, 0.16);
+      --glass: rgba(255, 255, 255, 0.72);
+      --glass-strong: rgba(255, 255, 255, 0.88);
+      --glass-border: rgba(255, 255, 255, 0.85);
+      --primary: #7c4dff;
+      --primary-dark: #5f32e6;
+      --pink: #ff5fa2;
+      --orange: #ff9d5c;
+      --gradient: linear-gradient(135deg, #7c4dff 0%, #b14dff 50%, #ff5fa2 100%);
+      --gradient-warm: linear-gradient(120deg, #ff9d5c, #ff5fa2, #ffc14d, #ff9d5c);
+      --danger: #e5385a;
+      --success: #12a876;
+      --shadow: 0 12px 40px rgba(64, 40, 150, 0.12), 0 2px 6px rgba(64, 40, 150, 0.06);
+      --shadow-lift: 0 18px 44px rgba(64, 40, 150, 0.2);
+      --radius: 20px;
+      --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+      --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
     }
     * { box-sizing: border-box; }
     [hidden] { display: none !important; }
+    html { scroll-behavior: smooth; }
     body {
-      margin: 0;
+      margin: 0; min-height: 100vh;
       font-family: "Rubik", "Segoe UI", Arial, sans-serif;
-      background:
-        radial-gradient(1200px 500px at 100% -10%, #e7e1ff 0%, transparent 60%),
-        radial-gradient(900px 400px at -10% 0%, #ffe9dc 0%, transparent 55%),
-        var(--color-background);
-      background-attachment: fixed;
-      color: var(--color-text);
-      font-size: 15px;
-      line-height: 1.5;
-      text-align: right;
-      min-height: 100vh;
+      font-size: 15px; line-height: 1.5; text-align: right;
+      color: var(--ink);
+      background: #f5f1ff;
+      overflow-x: hidden;
     }
-    h1 { font-size: 26px; margin: 0 0 6px; font-weight: 700; letter-spacing: -0.3px; }
-    h2 { font-size: 20px; margin: 0 0 12px; font-weight: 600; }
-    h3 { font-size: 15px; margin: 18px 0 8px; font-weight: 600; color: var(--color-muted); }
+
+    /* ── רקע חי ── */
+    .bg-blobs { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+    .bg-blobs span { position: absolute; border-radius: 50%; filter: blur(70px); opacity: 0.75; animation: drift 26s ease-in-out infinite alternate; }
+    .bg-blobs span:nth-child(1) { width: 520px; height: 520px; background: #cbb8ff; top: -160px; right: -120px; }
+    .bg-blobs span:nth-child(2) { width: 460px; height: 460px; background: #ffc4de; bottom: -180px; left: -100px; animation-duration: 30s; animation-delay: -8s; }
+    .bg-blobs span:nth-child(3) { width: 380px; height: 380px; background: #b5ecff; top: 35%; left: 30%; animation-duration: 34s; animation-delay: -14s; opacity: 0.55; }
+    .bg-blobs span:nth-child(4) { width: 300px; height: 300px; background: #ffdcc0; top: 10%; left: -80px; animation-duration: 28s; animation-delay: -4s; }
+    @keyframes drift {
+      0% { transform: translate(0, 0) scale(1); }
+      50% { transform: translate(60px, 40px) scale(1.08); }
+      100% { transform: translate(-40px, 70px) scale(0.95); }
+    }
+
+    h1 { font-size: 28px; margin: 0 0 6px; font-weight: 800; letter-spacing: -0.4px; }
+    h2 { font-size: 22px; margin: 0; font-weight: 700; letter-spacing: -0.2px; }
+    h3 { font-size: 14px; margin: 22px 0 8px; font-weight: 600; color: var(--muted); }
+    .gradient-text { background: var(--gradient); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+    /* ── כפתורים ושדות ── */
     button, select, input {
-      font: inherit;
-      border-radius: 10px;
-      border: 1.5px solid var(--color-border);
-      padding: 9px 14px;
-      transition: background 0.15s, border-color 0.15s, box-shadow 0.15s, transform 0.1s, color 0.15s;
+      font: inherit; border-radius: 12px; border: 1.5px solid var(--line); padding: 10px 16px;
+      transition: background 0.2s, border-color 0.2s, box-shadow 0.25s var(--ease-out), transform 0.2s var(--ease-out), color 0.2s;
     }
     button {
-      background: var(--color-primary);
-      border-color: var(--color-primary);
-      color: #ffffff;
-      cursor: pointer;
-      font-weight: 500;
+      position: relative; overflow: hidden; cursor: pointer; font-weight: 600; color: #fff;
+      background: var(--gradient); background-size: 160% 160%; border-color: transparent;
+      box-shadow: 0 6px 18px rgba(124, 77, 255, 0.32);
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
     }
-    button:hover:not(:disabled) { background: var(--color-primary-dark); border-color: var(--color-primary-dark); }
-    button:active:not(:disabled) { transform: translateY(1px); }
-    button:disabled { opacity: 0.45; cursor: not-allowed; }
-    button.secondary { background: var(--color-surface); color: var(--color-text); border-color: var(--color-border); }
-    button.secondary:hover:not(:disabled) { background: var(--color-primary-soft); border-color: #d6cffc; }
-    button.danger { background: transparent; color: var(--color-danger); border-color: transparent; padding: 4px 10px; font-size: 13px; }
-    button.danger:hover:not(:disabled) { background: var(--color-danger-soft); border-color: var(--color-danger-soft); }
-    button.small { padding: 5px 14px; font-size: 13px; border-radius: 999px; }
-    select, input { background: var(--color-surface); color: var(--color-text); }
-    select:focus, input:focus, button:focus-visible { outline: none; border-color: var(--color-primary); box-shadow: 0 0 0 4px rgba(91, 71, 224, 0.15); }
-    label { display: block; margin-bottom: 14px; font-size: 13px; font-weight: 500; color: var(--color-muted); }
-    label > input, label > select { display: block; width: 100%; margin-top: 6px; font-size: 15px; font-weight: 400; color: var(--color-text); }
+    button::after {
+      content: ''; position: absolute; inset: 0; pointer-events: none;
+      background: linear-gradient(105deg, transparent 35%, rgba(255,255,255,0.45) 50%, transparent 65%);
+      transform: translateX(120%); transition: transform 0.7s var(--ease-out);
+    }
+    button:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 10px 26px rgba(124, 77, 255, 0.42); background-position: 100% 0; }
+    button:hover:not(:disabled)::after { transform: translateX(-120%); }
+    button:active:not(:disabled) { transform: translateY(0) scale(0.98); }
+    button:disabled { opacity: 0.4; cursor: not-allowed; box-shadow: none; }
+    button.secondary { background: var(--glass-strong); color: var(--ink); border-color: var(--line); box-shadow: 0 2px 8px rgba(64, 40, 150, 0.06); }
+    button.secondary:hover:not(:disabled) { background: #fff; border-color: rgba(124, 77, 255, 0.35); box-shadow: 0 8px 20px rgba(64, 40, 150, 0.12); }
+    button.secondary::after, button.ghost::after, button.danger::after { display: none; }
+    button.ghost { background: transparent; color: var(--ink); border-color: transparent; box-shadow: none; padding: 8px 12px; font-weight: 500; }
+    button.ghost:hover:not(:disabled) { background: rgba(124, 77, 255, 0.1); box-shadow: none; transform: none; }
+    button.ghost.active { background: rgba(124, 77, 255, 0.14); color: var(--primary-dark); }
+    button.ghost.icon-only { padding: 8px; }
+    button.ghost.icon-only:hover svg { animation: spinOnce 0.6s var(--ease-out); }
+    @keyframes spinOnce { to { transform: rotate(360deg); } }
+    button.danger { background: transparent; color: var(--danger); border-color: transparent; box-shadow: none; padding: 5px 12px; font-size: 13px; }
+    button.danger:hover:not(:disabled) { background: rgba(229, 56, 90, 0.1); box-shadow: none; transform: none; }
+    .icon-button { width: 42px; height: 42px; padding: 0; font-size: 17px; }
+    select, input { background: var(--glass-strong); color: var(--ink); }
+    select { cursor: pointer; }
+    select:hover, input:hover { border-color: rgba(124, 77, 255, 0.35); }
+    select:focus, input:focus, button:focus-visible { outline: none; border-color: var(--primary); box-shadow: 0 0 0 4px rgba(124, 77, 255, 0.18); }
+    label { display: block; margin-bottom: 14px; font-size: 13px; font-weight: 600; color: var(--muted); }
+    label > input, label > select { display: block; width: 100%; margin-top: 6px; font-size: 15px; font-weight: 400; color: var(--ink); }
 
-    .card { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius); padding: 22px; box-shadow: var(--shadow-card); }
+    .card {
+      background: var(--glass); border: 1px solid var(--glass-border); border-radius: var(--radius); padding: 24px;
+      box-shadow: var(--shadow); -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4);
+    }
 
     /* ── כניסה ── */
-    .login-card { max-width: 400px; margin: 9vh auto 40px; padding: 34px 32px 26px; text-align: center; }
-    .login-card form { text-align: right; margin-top: 22px; }
-    .login-card button[type=submit] { width: 100%; padding: 12px; font-size: 16px; box-shadow: var(--shadow-raised); }
+    .login-card { max-width: 410px; margin: 10vh auto 40px; padding: 38px 34px 28px; text-align: center; animation: riseIn 0.7s var(--ease-out) both; }
+    .login-card h1 { background: var(--gradient); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .login-card form { text-align: right; margin-top: 26px; }
+    .login-card button[type=submit] { width: 100%; padding: 13px; font-size: 16px; margin-top: 4px; }
     .login-logo {
-      width: 68px; height: 68px; margin: 0 auto 16px; border-radius: 20px;
+      width: 76px; height: 76px; margin: 0 auto 18px; border-radius: 24px; color: #fff;
       display: flex; align-items: center; justify-content: center;
-      background: linear-gradient(135deg, #7a5cff, #5b47e0 55%, #ff8a4c);
-      box-shadow: var(--shadow-raised); color: #fff;
+      background: var(--gradient); box-shadow: 0 14px 34px rgba(124, 77, 255, 0.4);
+      animation: float 4.5s ease-in-out infinite;
     }
-    .login-subtitle { color: var(--color-muted); margin: 0; }
-    .error { color: var(--color-danger); min-height: 20px; margin: 10px 0 0; font-size: 14px; text-align: center; }
+    @keyframes float { 0%, 100% { transform: translateY(0) rotate(-3deg); } 50% { transform: translateY(-8px) rotate(3deg); } }
+    @keyframes riseIn { from { opacity: 0; transform: translateY(24px) scale(0.98); } to { opacity: 1; transform: none; } }
+    .login-subtitle { color: var(--muted); margin: 0; }
+    .error { color: var(--danger); min-height: 20px; margin: 12px 0 0; font-size: 14px; text-align: center; }
 
     /* ── סרגל עליון ── */
     .top-bar {
-      display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
-      background: linear-gradient(110deg, #4a36d1 0%, #6a4df0 55%, #8a5cf5 100%);
-      color: #ffffff; padding: 14px 24px;
-      box-shadow: 0 4px 20px rgba(74, 54, 209, 0.25);
+      position: sticky; top: 12px; z-index: 5;
+      display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+      margin: 12px 20px 0; padding: 10px 14px 10px 10px; border-radius: 20px;
+      background: var(--glass); border: 1px solid var(--glass-border); box-shadow: var(--shadow);
+      -webkit-backdrop-filter: blur(18px) saturate(1.5); backdrop-filter: blur(18px) saturate(1.5);
+      animation: dropIn 0.6s var(--ease-out) both;
     }
-    .top-bar .brand { display: flex; align-items: center; gap: 10px; }
-    .top-bar .brand-icon { width: 36px; height: 36px; border-radius: 11px; background: rgba(255,255,255,0.18); display: flex; align-items: center; justify-content: center; }
-    .top-bar .title { font-weight: 700; font-size: 18px; }
+    @keyframes dropIn { from { opacity: 0; transform: translateY(-16px); } to { opacity: 1; transform: none; } }
+    .top-bar .brand { display: flex; align-items: center; gap: 12px; }
+    .top-bar .brand-icon {
+      width: 40px; height: 40px; border-radius: 13px; color: #fff; display: flex; align-items: center; justify-content: center;
+      background: var(--gradient); box-shadow: 0 6px 16px rgba(124, 77, 255, 0.35);
+    }
+    .top-bar .title { font-weight: 800; font-size: 18px; background: var(--gradient); -webkit-background-clip: text; background-clip: text; color: transparent; }
     .top-bar .spacer { flex: 1; }
-    .top-bar .teacher-name { display: flex; align-items: center; gap: 8px; color: rgba(255,255,255,0.92); font-weight: 500; }
+    .top-bar .teacher-name { display: flex; align-items: center; gap: 8px; font-weight: 500; margin-left: 8px; }
     .top-bar .teacher-name::before {
-      content: attr(data-initial); width: 30px; height: 30px; border-radius: 50%;
-      background: var(--color-accent); color: #fff; display: inline-flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600;
+      content: attr(data-initial); width: 32px; height: 32px; border-radius: 50%;
+      background: linear-gradient(135deg, #ffb35c, #ff5fa2); color: #fff;
+      display: inline-flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700;
+      box-shadow: 0 4px 12px rgba(255, 95, 162, 0.35);
     }
     .top-bar .teacher-name:empty::before { display: none; }
-    .top-bar button.secondary { background: rgba(255,255,255,0.14); border-color: rgba(255,255,255,0.25); color: #fff; }
-    .top-bar button.secondary:hover:not(:disabled) { background: rgba(255,255,255,0.26); border-color: rgba(255,255,255,0.4); }
 
-    .banner { background: #fff1e8; color: #b4501b; padding: 10px 24px; border-bottom: 1px solid #ffd9c2; font-weight: 500; }
-
-    /* ── לשוניות ── */
-    .tabs { display: flex; gap: 6px; padding: 18px 24px 0; flex-wrap: wrap; }
-    .tabs button {
-      display: inline-flex; align-items: center; gap: 8px;
-      background: rgba(255,255,255,0.6); color: var(--color-muted); border: 1px solid var(--color-border);
-      border-radius: 999px; padding: 8px 16px; font-weight: 500;
+    .banner {
+      margin: 12px 20px 0; padding: 10px 18px; border-radius: 14px; font-weight: 600;
+      background: linear-gradient(90deg, #fff0e4, #ffe4ef); color: #b4421b; border: 1px solid #ffd4bd;
+      animation: riseIn 0.5s var(--ease-out) both;
     }
-    .tabs button svg { width: 17px; height: 17px; }
-    .tabs button:hover:not(:disabled) { background: var(--color-surface); color: var(--color-text); border-color: #d6cffc; }
-    .tabs button.active, .tabs button.active:hover { background: var(--color-primary); border-color: var(--color-primary); color: #fff; box-shadow: var(--shadow-raised); }
 
-    main { padding: 20px 24px 48px; max-width: 1280px; }
-    .status { margin: 14px 24px 0; padding: 11px 16px; border-radius: 12px; font-weight: 500; box-shadow: var(--shadow-card); animation: slideIn 0.25s ease-out; }
-    .status.success { background: var(--color-success-soft); color: var(--color-success); }
-    .status.error { background: var(--color-danger-soft); color: var(--color-danger); }
-    @keyframes slideIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
-    .tab-panel { animation: fadeIn 0.2s ease-out; }
-    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    main { padding: 22px 20px 56px; max-width: 1320px; margin: 0 auto; }
+    .tab-panel { animation: riseIn 0.45s var(--ease-out) both; }
+    .section-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
 
-    .toolbar { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; margin-bottom: 18px; }
+    /* ── הודעות צפות ── */
+    .toast {
+      position: fixed; bottom: 26px; left: 50%; z-index: 40;
+      display: flex; align-items: center; gap: 10px; max-width: min(560px, calc(100vw - 32px));
+      padding: 12px 20px 12px 16px; border-radius: 999px; color: #fff; font-weight: 500;
+      background: rgba(29, 22, 64, 0.92); box-shadow: 0 16px 40px rgba(29, 22, 64, 0.35);
+      -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+      animation: toastIn 0.45s var(--ease-spring) both;
+      transform: translateX(-50%);
+    }
+    .toast.leaving { animation: toastOut 0.3s ease-in both; }
+    .toast-icon { flex: none; width: 24px; height: 24px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-weight: 800; font-size: 13px; }
+    .toast.success .toast-icon { background: #2bd39a; }
+    .toast.error .toast-icon { background: var(--danger); }
+    @keyframes toastIn { from { opacity: 0; transform: translate(-50%, 24px) scale(0.9); } to { opacity: 1; transform: translate(-50%, 0); } }
+    @keyframes toastOut { to { opacity: 0; transform: translate(-50%, 16px) scale(0.95); } }
+
+    /* ── בחירת כיתה ותלמיד ── */
+    .toolbar { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; margin-bottom: 20px; }
     .toolbar label { margin: 0; min-width: 200px; }
-    .columns { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }
-    @media (max-width: 800px) { .columns { grid-template-columns: 1fr; } }
+    .picker-toolbar {
+      padding: 16px 18px; border-radius: var(--radius);
+      background: var(--glass); border: 1px solid var(--glass-border); box-shadow: var(--shadow);
+      -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px);
+    }
+    .picker-toolbar .student-picker { min-width: 230px; flex: 1 1 230px; max-width: 340px; }
+    .step-buttons { display: flex; gap: 6px; }
 
-    /* ── רשימות ── */
-    .list { list-style: none; margin: 0; padding: 0; }
-    .list li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 8px; border-radius: 10px; }
-    .list li + li { border-top: 1px solid var(--color-disabled); }
-    .list li:hover { background: #faf9ff; }
-    .list .student { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .timetable-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+    .timetable-heading.enter { animation: riseIn 0.5s var(--ease-out) both; }
+    .timetable-heading h2 { display: flex; align-items: center; gap: 12px; font-size: 26px; font-weight: 800; }
+    .heading-class { font-size: 15px; font-weight: 500; padding: 3px 12px; border-radius: 999px; background: var(--glass-strong); border: 1px solid var(--line); }
+    .chip { display: inline-flex; align-items: center; gap: 5px; padding: 4px 12px; border-radius: 999px; background: rgba(124, 77, 255, 0.08); font-size: 13px; white-space: nowrap; }
+    .chip.count { background: var(--gradient); color: #fff; font-weight: 600; box-shadow: 0 4px 12px rgba(124, 77, 255, 0.3); }
+
+    .legend { display: flex; gap: 20px; flex-wrap: wrap; margin-bottom: 14px; font-size: 13px; color: var(--muted); }
+    .legend-item { display: inline-flex; align-items: center; gap: 8px; }
+    .legend-swatch { position: relative; width: 26px; height: 18px; border-radius: 6px; }
+    .legend-swatch.options { background: linear-gradient(#fff7f1, #fff7f1) padding-box, var(--gradient-warm) border-box; border: 2px solid transparent; }
+    .legend-swatch.chosen { background: linear-gradient(135deg, #c9b5ff, #ffb8da); border: 1px solid #d9c6fb; }
+
+    /* ── אווטרים ── */
     .avatar {
       flex: none; width: 32px; height: 32px; border-radius: 50%;
       display: inline-flex; align-items: center; justify-content: center;
-      font-size: 13px; font-weight: 600; color: #fff;
-      background: hsl(var(--hue, 250), 55%, 46%);
+      font-size: 13px; font-weight: 700; color: #fff;
+      background: linear-gradient(135deg, hsl(var(--hue, 250), 70%, 58%), hsl(calc(var(--hue, 250) + 40), 70%, 48%));
+      box-shadow: 0 4px 10px hsla(var(--hue, 250), 60%, 45%, 0.3);
     }
-    .list .secondary-text, .secondary-text { color: var(--color-muted); font-size: 13px; }
-    .list li.unavailable { color: var(--color-muted); }
-    .list li.unavailable .avatar { filter: grayscale(1); opacity: 0.5; }
-    .badge { font-size: 12px; padding: 3px 10px; border-radius: 999px; background: var(--color-disabled); color: var(--color-muted); white-space: nowrap; font-weight: 500; }
-    .badge.here { background: var(--color-success-soft); color: var(--color-success); }
-    .empty { color: var(--color-muted); padding: 18px 8px; text-align: center; }
-    .summary { color: var(--color-muted); margin: 0 0 16px; display: flex; flex-wrap: wrap; gap: 6px; }
-    .chip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px; background: var(--color-disabled); font-size: 13px; }
-    .chip.count { background: var(--color-primary-soft); color: var(--color-primary); font-weight: 600; }
-    .lesson-title { display: flex; align-items: center; gap: 10px; }
-    .lesson-dot { width: 14px; height: 14px; border-radius: 50%; background: hsl(var(--hue, 40), 80%, 58%); box-shadow: 0 0 0 4px hsla(var(--hue, 40), 80%, 58%, 0.2); }
+    .avatar.big { width: 46px; height: 46px; font-size: 17px; border-radius: 15px; }
 
-    /* ── טבלת מערכת ── */
-    .timetable-wrapper { overflow-x: auto; background: var(--color-surface); border-radius: var(--radius); box-shadow: var(--shadow-card); border: 1px solid var(--color-border); }
-    table.timetable { border-collapse: separate; border-spacing: 0; width: 100%; min-width: 680px; table-layout: fixed; }
-    table.timetable th, table.timetable td { border-bottom: 1px solid var(--color-disabled); border-left: 1px solid var(--color-disabled); padding: 8px; vertical-align: top; font-size: 13px; }
-    table.timetable tr > :last-child { border-left: none; }
-    table.timetable tbody tr:last-child > * { border-bottom: none; }
-    table.timetable thead th { background: #f8f7fd; font-weight: 600; text-align: center; padding: 12px 8px; color: var(--color-text); }
-    table.timetable th.period-header { width: 78px; background: #f8f7fd; text-align: center; font-weight: 600; }
-    table.timetable td.no-slot { background: repeating-linear-gradient(45deg, #fbfaff, #fbfaff 6px, #f5f3fc 6px, #f5f3fc 12px); }
-    .period-time { display: block; font-weight: 400; color: var(--color-muted); font-size: 11px; }
-    .regular-lesson { color: var(--color-text); padding: 2px 0; }
-    .regular-lesson.replaced { text-decoration: line-through; color: var(--color-muted); font-size: 12px; }
-    .special-lesson {
-      background: hsl(var(--hue, 40), 90%, 96%); border: 1px solid hsl(var(--hue, 40), 70%, 80%);
-      border-right: 4px solid hsl(var(--hue, 40), 75%, 55%);
-      border-radius: 8px; padding: 6px 8px; margin-top: 4px;
+    /* ── טבלת המערכת ── */
+    .timetable-wrapper {
+      overflow-x: auto; padding: 10px; border-radius: 24px;
+      background: var(--glass); border: 1px solid var(--glass-border); box-shadow: var(--shadow);
+      -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4);
     }
-    .special-lesson strong { display: block; }
-    .special-lesson .actions { margin-top: 4px; }
-    .cell-select { width: 100%; margin-top: 4px; font-size: 12px; padding: 4px 6px; border-style: dashed; color: var(--color-primary); background: #fbfaff; border-radius: 8px; cursor: pointer; }
-    .special-count { display: inline-block; margin-top: 4px; font-size: 12px; color: #a35a00; background: #fff3dd; padding: 2px 8px; border-radius: 999px; cursor: help; }
+    table.timetable { border-collapse: separate; border-spacing: 6px; width: 100%; min-width: 720px; table-layout: fixed; }
+    table.timetable th, table.timetable td { padding: 0; vertical-align: top; font-size: 13px; border: none; }
+    table.timetable thead th { padding: 2px 0 6px; text-align: center; }
+    .day-pill {
+      display: inline-block; padding: 6px 18px; border-radius: 999px; font-weight: 700; font-size: 14px;
+      color: hsl(var(--day-hue), 60%, 32%);
+      background: linear-gradient(135deg, hsl(var(--day-hue), 90%, 92%), hsl(calc(var(--day-hue) + 25), 90%, 90%));
+      border: 1px solid hsl(var(--day-hue), 70%, 85%);
+    }
+    table.timetable th.period-header { width: 64px; text-align: center; vertical-align: middle; font-weight: 600; color: var(--muted); }
+    .period-number {
+      display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 11px;
+      background: var(--glass-strong); border: 1px solid var(--line); color: var(--ink); font-weight: 700; font-size: 14px;
+    }
+    .period-time { display: block; font-weight: 400; color: var(--muted); font-size: 11px; margin-top: 2px; }
+    table.timetable td.no-slot { border-radius: 14px; background: repeating-linear-gradient(45deg, rgba(255,255,255,0.35), rgba(255,255,255,0.35) 6px, rgba(124,77,255,0.04) 6px, rgba(124,77,255,0.04) 12px); }
 
-
-    /* ── מערכת שעות של תלמיד ── */
-    .picker-toolbar .student-picker { min-width: 220px; }
-    .step-buttons { display: flex; gap: 6px; }
-    .icon-button { width: 40px; height: 40px; padding: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 16px; }
-    .timetable-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
-    .timetable-heading h2 { display: flex; align-items: center; gap: 10px; margin: 0; }
-    .timetable-heading .avatar { width: 36px; height: 36px; font-size: 14px; }
-    .heading-class { font-size: 15px; font-weight: 400; }
-    .legend { display: flex; gap: 18px; flex-wrap: wrap; margin-bottom: 12px; font-size: 13px; color: var(--color-muted); }
-    .legend-item { display: inline-flex; align-items: center; gap: 7px; }
-    .legend-swatch { width: 22px; height: 16px; border-radius: 5px; background: var(--color-surface); }
-    .legend-swatch.options { border: 2px solid var(--color-option); background: var(--color-option-soft); }
-    .legend-swatch.chosen { background: linear-gradient(90deg, hsl(200, 85%, 92%), hsl(330, 85%, 93%)); border: 1px solid #d5cfe8; border-right: 4px solid #8a7bd8; }
-
-    table.timetable td.slot-cell { padding: 4px; }
     .slot {
-      height: 100%; min-height: 58px; border-radius: 10px; padding: 7px 9px;
-      border: 2px solid transparent; display: flex; flex-direction: column; gap: 1px;
-      transition: border-color 0.15s, background 0.15s, box-shadow 0.15s, transform 0.1s;
+      position: relative; height: 100%; min-height: 70px; border-radius: 14px; padding: 9px 11px;
+      display: flex; flex-direction: column; gap: 1px;
+      background: rgba(255, 255, 255, 0.82); border: 1px solid rgba(124, 77, 255, 0.1);
+      transition: transform 0.25s var(--ease-out), box-shadow 0.25s var(--ease-out), background 0.25s;
     }
-    .slot-title { font-weight: 600; font-size: 13px; }
+    .timetable-wrapper.enter .slot { animation: tileIn 0.5s var(--ease-out) both; animation-delay: calc(var(--i, 0) * 45ms); }
+    @keyframes tileIn { from { opacity: 0; transform: translateY(10px) scale(0.96); } to { opacity: 1; transform: none; } }
+    .slot-title { font-weight: 600; font-size: 13.5px; }
     .slot-title.regular { font-weight: 500; }
-    .slot-detail { font-size: 12px; color: var(--color-muted); }
-    .slot-free { font-size: 12px; color: #b0abc8; }
-    .slot-hint { margin-top: auto; padding-top: 4px; font-size: 11px; font-weight: 600; color: var(--color-option-text); }
-    .slot-replaced { margin-top: auto; padding-top: 3px; font-size: 11px; color: var(--color-muted); text-decoration: line-through; }
-    .slot.has-options { border-color: var(--color-option); background: var(--color-option-soft); }
-    .slot.is-special {
-      background: hsl(var(--hue, 40), 85%, 94%);
-      border: 1px solid hsl(var(--hue, 40), 60%, 78%);
-      border-right: 5px solid hsl(var(--hue, 40), 65%, 45%);
-      padding: 8px 9px 8px 10px;
+    .slot-detail { font-size: 12px; color: var(--muted); }
+    .slot-free { font-size: 12px; color: #aaa3c9; }
+
+    /* משבצת עם אפשרות לשיעור מיוחד: מסגרת צבעונית זורמת */
+    .slot.has-options { background: rgba(255, 248, 242, 0.92); border-color: transparent; }
+    .slot.has-options::before {
+      content: ''; position: absolute; inset: -1px; border-radius: inherit; padding: 2.5px; pointer-events: none;
+      background: var(--gradient-warm); background-size: 300% 300%;
+      -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+      -webkit-mask-composite: xor; mask-composite: exclude;
+      animation: borderFlow 4s linear infinite;
     }
-    .slot.is-special .slot-title { color: hsl(var(--hue, 40), 60%, 25%); }
+    @keyframes borderFlow { 0% { background-position: 0% 50%; } 100% { background-position: 300% 50%; } }
+    .slot-hint {
+      margin-top: auto; padding-top: 5px; font-size: 11px; font-weight: 700;
+      background: linear-gradient(90deg, #ff7a3d, #ff4f96); -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+
+    /* משבצת ששובצה לשיעור מיוחד */
+    .slot.is-special {
+      background: linear-gradient(135deg, hsl(var(--hue, 40), 95%, 88%), hsl(calc(var(--hue, 40) + 40), 95%, 82%));
+      border: 1px solid hsl(var(--hue, 40), 75%, 74%);
+      box-shadow: 0 8px 22px hsla(var(--hue, 40), 75%, 50%, 0.28);
+      padding-left: 26px;
+    }
+    .slot.is-special .slot-title { color: hsl(var(--hue, 40), 70%, 22%); font-weight: 700; }
+    .slot.is-special .slot-detail { color: hsl(var(--hue, 40), 40%, 30%); }
+    .slot-spark { position: absolute; top: 7px; left: 9px; font-size: 13px; color: hsl(var(--hue, 40), 75%, 52%); animation: twinkle 2.6s ease-in-out infinite; }
+    @keyframes twinkle { 0%, 100% { opacity: 0.55; transform: scale(0.85) rotate(0deg); } 50% { opacity: 1; transform: scale(1.15) rotate(20deg); } }
+    .slot-replaced { margin-top: auto; padding-top: 3px; font-size: 11px; color: hsl(var(--hue, 40), 30%, 35%); text-decoration: line-through; opacity: 0.8; }
+
     .slot.clickable { cursor: pointer; }
     @media (hover: hover) {
-      .slot.clickable:hover { box-shadow: 0 4px 14px rgba(30, 27, 58, 0.12); transform: translateY(-1px); }
-      .slot.has-options.clickable:hover { background: #ffe8d6; }
-      .picker-option:hover:not(:disabled) { background: hsl(var(--hue, 250), 80%, 97%); border-color: hsl(var(--hue, 250), 60%, 75%); }
+      .slot.clickable:hover { transform: translateY(-3px) scale(1.02); box-shadow: var(--shadow-lift); z-index: 1; }
+      .slot.has-options.clickable:hover { background: #fff; }
+      .slot.has-options.clickable:hover::before { animation-duration: 1.6s; }
     }
-    .slot.clickable:focus-visible { outline: none; box-shadow: 0 0 0 4px rgba(91, 71, 224, 0.25); }
-    .slot.picker-open { box-shadow: 0 0 0 3px var(--color-primary); }
+    .slot.clickable:focus-visible { outline: none; box-shadow: 0 0 0 4px rgba(124, 77, 255, 0.3); }
+    .slot.picker-open { transform: scale(1.03); box-shadow: 0 0 0 3px var(--primary), var(--shadow-lift); z-index: 2; }
 
-    .picker-backdrop { position: fixed; inset: 0; z-index: 20; background: transparent; }
+    /* אנימציה כשמשבצת משתנה */
+    .slot.just-changed { animation: pop 0.55s var(--ease-spring) both; }
+    .slot.just-changed::after {
+      content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+      border: 2px solid hsl(var(--hue, 270), 80%, 60%);
+      animation: ripple 0.8s var(--ease-out) forwards;
+    }
+    @keyframes pop { 0% { transform: scale(0.88); } 60% { transform: scale(1.05); } 100% { transform: scale(1); } }
+    @keyframes ripple { from { opacity: 0.9; transform: scale(1); } to { opacity: 0; transform: scale(1.25); } }
+
+    /* ── חלון הבחירה ── */
+    .picker-backdrop { position: fixed; inset: 0; z-index: 20; background: rgba(29, 22, 64, 0.08); animation: fadeIn 0.2s both; }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
     .slot-picker {
-      position: fixed; z-index: 21; width: 320px; max-height: min(460px, 80vh); overflow-y: auto;
-      background: var(--color-surface); border-radius: 16px; border: 1px solid var(--color-border);
-      box-shadow: 0 18px 50px rgba(30, 27, 58, 0.22); padding: 12px; animation: popIn 0.15s ease-out;
+      position: fixed; z-index: 21; width: 330px; max-height: min(480px, 80vh); overflow-y: auto;
+      background: rgba(255, 255, 255, 0.9); border: 1px solid var(--glass-border); border-radius: 22px; padding: 14px;
+      box-shadow: 0 24px 60px rgba(40, 24, 110, 0.28);
+      -webkit-backdrop-filter: blur(20px) saturate(1.5); backdrop-filter: blur(20px) saturate(1.5);
+      animation: popIn 0.3s var(--ease-spring) both; transform-origin: top center;
     }
-    @keyframes popIn { from { opacity: 0; transform: scale(0.97); } to { opacity: 1; transform: none; } }
-    .picker-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; padding: 4px 4px 10px; }
+    @keyframes popIn { from { opacity: 0; transform: scale(0.92) translateY(-6px); } to { opacity: 1; transform: none; } }
+    .picker-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; padding: 2px 4px 12px; }
     .picker-header > div { display: flex; flex-direction: column; }
-    .picker-header .icon-button { width: 32px; height: 32px; font-size: 13px; }
-    .picker-options { display: flex; flex-direction: column; gap: 6px; }
-    .picker-divider { font-size: 12px; font-weight: 600; color: var(--color-muted); padding: 8px 4px 2px; }
+    .picker-header strong { font-size: 16px; }
+    .picker-header .icon-button { width: 32px; height: 32px; font-size: 13px; border-radius: 10px; }
+    .picker-options { display: flex; flex-direction: column; gap: 7px; }
+    .picker-divider { font-size: 12px; font-weight: 700; color: var(--muted); padding: 8px 4px 2px; }
     .picker-option {
-      display: flex; align-items: center; gap: 10px; width: 100%; text-align: right;
-      background: var(--color-surface); color: var(--color-text); border: 1.5px solid var(--color-border);
-      border-radius: 12px; padding: 10px 12px; font-weight: 400;
+      display: flex; align-items: center; gap: 11px; width: 100%; text-align: right; justify-content: flex-start;
+      background: #fff; color: var(--ink); border: 1.5px solid var(--line); border-radius: 14px; padding: 11px 13px;
+      font-weight: 400; box-shadow: none;
+      animation: slideIn 0.35s var(--ease-out) both; animation-delay: calc(var(--i, 0) * 50ms);
     }
-    .picker-option.current { background: hsl(var(--hue, 250), 85%, 95%); border-color: hsl(var(--hue, 250), 60%, 55%); }
-    .picker-option.regular-option { --hue: 250; }
-    .picker-dot { flex: none; width: 12px; height: 12px; border-radius: 50%; background: hsl(var(--hue, 250), 65%, 50%); }
-    .picker-option.regular-option .picker-dot { background: #c9c4dd; }
+    .picker-option::after { display: none; }
+    @keyframes slideIn { from { opacity: 0; transform: translateX(-12px); } to { opacity: 1; transform: none; } }
+    @media (hover: hover) {
+      .picker-option:hover:not(:disabled) { background: hsl(var(--hue, 262), 90%, 97%); border-color: hsl(var(--hue, 262), 70%, 72%); transform: translateX(-3px); box-shadow: 0 6px 16px hsla(var(--hue, 262), 60%, 50%, 0.15); }
+    }
+    .picker-option.current { background: linear-gradient(135deg, hsl(var(--hue, 262), 92%, 95%), hsl(calc(var(--hue, 262) + 30), 92%, 93%)); border-color: hsl(var(--hue, 262), 65%, 60%); }
+    .picker-option.regular-option { --hue: 262; }
+    .picker-dot { flex: none; width: 14px; height: 14px; border-radius: 50%; background: linear-gradient(135deg, hsl(var(--hue, 262), 75%, 58%), hsl(calc(var(--hue, 262) + 40), 75%, 50%)); box-shadow: 0 0 0 4px hsla(var(--hue, 262), 75%, 58%, 0.15); }
+    .picker-option.regular-option .picker-dot { background: #cfc9e6; box-shadow: 0 0 0 4px rgba(150, 140, 190, 0.12); }
     .picker-text { flex: 1; display: flex; flex-direction: column; min-width: 0; }
-    .picker-check { flex: none; width: 18px; font-weight: 700; color: hsl(var(--hue, 250), 60%, 40%); }
+    .picker-text .secondary-text { color: var(--muted); font-size: 12.5px; }
+    .picker-check { flex: none; width: 22px; height: 22px; border-radius: 50%; font-weight: 800; font-size: 12px; display: inline-flex; align-items: center; justify-content: center; }
+    .picker-option.current .picker-check { background: hsl(var(--hue, 262), 65%, 52%); color: #fff; animation: pop 0.4s var(--ease-spring) both; }
 
-    @media (max-width: 600px) {
-      .picker-backdrop { background: rgba(30, 27, 58, 0.35); }
-      .slot-picker { left: 0 !important; right: 0; bottom: 0; top: auto !important; width: auto; max-height: 75vh; border-radius: 20px 20px 0 0; padding: 16px 16px 24px; }
-      .step-buttons { order: -1; }
+    /* ── ניהול תלמידים ── */
+    .list { list-style: none; margin: 0; padding: 0; }
+    .list li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 10px; border-radius: 12px; animation: slideIn 0.35s var(--ease-out) both; transition: background 0.2s; }
+    .list li:nth-child(2) { animation-delay: 30ms; } .list li:nth-child(3) { animation-delay: 60ms; } .list li:nth-child(4) { animation-delay: 90ms; }
+    .list li:nth-child(5) { animation-delay: 120ms; } .list li:nth-child(n+6) { animation-delay: 150ms; }
+    .list li + li { border-top: 1px solid var(--line); }
+    .list li:hover { background: rgba(255, 255, 255, 0.8); }
+    .list .student { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .secondary-text { color: var(--muted); font-size: 13px; }
+    .badge { font-size: 12px; padding: 3px 10px; border-radius: 999px; background: rgba(124, 77, 255, 0.08); color: var(--muted); white-space: nowrap; font-weight: 600; }
+    .empty { color: var(--muted); padding: 22px 8px; text-align: center; }
+
+    /* ── המתנה ── */
+    .busy-overlay { position: fixed; inset: 0; z-index: 30; display: flex; align-items: flex-start; justify-content: center; padding-top: 90px; animation: fadeIn 0.2s 0.25s both; }
+    .busy-overlay span {
+      display: flex; align-items: center; gap: 10px; padding: 11px 20px; border-radius: 999px; font-weight: 600;
+      background: rgba(255, 255, 255, 0.92); box-shadow: var(--shadow); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
     }
-
-    .print-only { display: none; }
-    .busy-overlay { position: fixed; inset: 0; background: rgba(244, 242, 251, 0.55); backdrop-filter: blur(2px); display: flex; align-items: center; justify-content: center; z-index: 10; }
-    .busy-overlay span { display: flex; align-items: center; gap: 10px; background: var(--color-surface); border-radius: 999px; padding: 12px 22px; box-shadow: var(--shadow-card); font-weight: 500; }
-    .busy-overlay span::before { content: ''; width: 18px; height: 18px; border-radius: 50%; border: 3px solid var(--color-primary-soft); border-top-color: var(--color-primary); animation: spin 0.8s linear infinite; }
+    .busy-overlay span::before { content: ''; width: 18px; height: 18px; border-radius: 50%; border: 3px solid rgba(124, 77, 255, 0.18); border-top-color: var(--primary); border-right-color: var(--pink); animation: spin 0.8s linear infinite; }
     @keyframes spin { to { transform: rotate(360deg); } }
+    .print-only { display: none; }
 
+    @media (max-width: 700px) {
+      .top-bar { margin: 8px 10px 0; top: 8px; flex-wrap: nowrap; gap: 2px; }
+      .top-bar .brand { min-width: 0; gap: 8px; }
+      .top-bar .brand-icon { flex: none; width: 36px; height: 36px; }
+      .top-bar .title { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .top-bar .teacher-name { display: none; }
+      .button-label { display: none; }
+      main { padding: 16px 10px 48px; }
+      .toolbar label { min-width: 0; flex: 1 1 100%; max-width: none !important; }
+      .picker-toolbar { padding: 14px; }
+      .step-buttons { flex: 1; }
+      .timetable-heading h2 { font-size: 21px; }
+    }
     @media (max-width: 600px) {
-      .top-bar { padding: 12px 16px; }
-      .top-bar .title { font-size: 16px; }
-      .tabs { padding: 14px 16px 0; }
-      main { padding: 16px; }
-      .toolbar label { min-width: 0; flex: 1 1 100%; }
+      .picker-backdrop { background: rgba(29, 22, 64, 0.38); }
+      .slot-picker { left: 0 !important; right: 0; bottom: 0; top: auto !important; width: auto; max-height: 78vh; border-radius: 26px 26px 0 0; padding: 18px 16px 26px; animation: sheetUp 0.4s var(--ease-out) both; }
+      @keyframes sheetUp { from { transform: translateY(100%); } to { transform: none; } }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; animation-delay: 0ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
     }
     @media print {
-      body { background: #ffffff; }
-      .no-print { display: none !important; }
+      body { background: #fff; }
+      .no-print, .bg-blobs { display: none !important; }
       .print-only { display: block; }
       main { padding: 0; }
-      .card, .timetable-wrapper { border: none; padding: 0; box-shadow: none; }
-      .slot { min-height: 0; border-width: 1px; }
+      .card, .timetable-wrapper { border: none; padding: 0; box-shadow: none; background: none; backdrop-filter: none; }
       table.timetable { min-width: 0; }
-      table.timetable th, table.timetable td { border: 1px solid #ccc; }
-      .columns { display: block; }
+      .slot { min-height: 0; border: 1px solid #ccc; box-shadow: none; animation: none !important; }
+      .slot.has-options::before, .slot-spark { display: none; }
+      .gradient-text { color: var(--ink); background: none; }
+      * { animation: none !important; }
     }
   </style>
 </head>
 <body>
+  <div class="bg-blobs no-print" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
 
   <section id="loginView" class="card login-card">
     <div class="login-logo"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18M8 14h2M14 14h2M8 18h2"/></svg></div>
     <h1>מערכת שיבוץ שיעורים</h1>
-    <p class="login-subtitle">שלום! נא להתחבר כדי להתחיל לשבץ</p>
+    <p class="login-subtitle">שלום! התחברו כדי לבנות לכל תלמיד את השבוע שלו</p>
     <form id="loginForm">
       <label>שם משתמש
         <input id="usernameInput" autocomplete="username" required>
@@ -315,19 +414,14 @@ const PAGE_HTML = String.raw`<!DOCTYPE html>
       <span class="brand"><span class="brand-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></span><span class="title">מערכת שיבוץ שיעורים</span></span>
       <span class="spacer"></span>
       <span id="teacherNameLabel" class="teacher-name"></span>
-      <button id="refreshButton" class="secondary small" type="button">רענון</button>
-      <button id="logoutButton" class="secondary small" type="button">יציאה</button>
+      <button id="manageButton" class="ghost" type="button"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-3.5 3-5.5 7-5.5s7 2 7 5.5M18 8v6M15 11h6"/></svg><span class="button-label">ניהול תלמידים</span></button>
+      <button id="refreshButton" class="ghost icon-only" type="button" title="רענון" aria-label="רענון"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button>
+      <button id="logoutButton" class="ghost" type="button"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l-5-5 5-5M5 12h11"/></svg><span class="button-label">יציאה</span></button>
     </header>
     <div id="closedBanner" class="banner no-print" hidden>השיבוץ סגור כרגע. אפשר רק לצפות.</div>
-    <nav class="tabs no-print" id="tabBar">
-      <button type="button" data-tab="studentTab" class="active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>מערכת שעות</button>
-      <button type="button" data-tab="lessonTab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.9 6.2 6.6.6-5 4.5 1.5 6.5L12 16.5 6 19.8l1.5-6.5-5-4.5 6.6-.6z"/></svg>רשימות לפי שיעור</button>
-      <button type="button" data-tab="manageStudentsTab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-3.5 3-5.5 7-5.5s7 2 7 5.5M18 8v6M15 11h6"/></svg>ניהול תלמידים</button>
-    </nav>
-    <div id="statusMessage" class="status no-print" hidden></div>
+    <div id="statusMessage" class="toast no-print" role="status" aria-live="polite" hidden></div>
     <main>
       <section id="studentTab" class="tab-panel"></section>
-      <section id="lessonTab" class="tab-panel" hidden></section>
       <section id="manageStudentsTab" class="tab-panel" hidden></section>
     </main>
   </div>
@@ -349,9 +443,6 @@ const PAGE_HTML = String.raw`<!DOCTYPE html>
   let statusTimer = null;
 
   const selection = {
-    lessonId: '',
-    lessonClassFilter: ALL_CLASSES_VALUE,
-    lessonNameFilter: '',
     studentClassId: '',
     studentId: '',
     manageClassId: ''
@@ -450,10 +541,16 @@ const PAGE_HTML = String.raw`<!DOCTYPE html>
   function showStatus(message, kind) {
     const statusElement = document.getElementById('statusMessage');
     clearTimeout(statusTimer);
-    statusElement.textContent = message;
-    statusElement.className = 'status no-print ' + kind;
+    statusElement.replaceChildren(
+      element('span', { className: 'toast-icon', text: kind === 'error' ? '!' : '✓' }),
+      element('span', { text: message })
+    );
+    statusElement.className = 'toast no-print ' + kind;
     statusElement.hidden = false;
-    statusTimer = setTimeout(() => { statusElement.hidden = true; }, kind === 'error' ? 9000 : 3500);
+    statusTimer = setTimeout(() => {
+      statusElement.classList.add('leaving');
+      statusTimer = setTimeout(() => { statusElement.hidden = true; }, 300);
+    }, kind === 'error' ? 9000 : 3500);
   }
 
   // ─────────────── התחברות ───────────────
@@ -627,13 +724,6 @@ const PAGE_HTML = String.raw`<!DOCTYPE html>
 
   function ensureValidSelection() {
     const firstClassId = applicationData.classes.length > 0 ? applicationData.classes[0].classId : '';
-    if (!indexes.specialLessonById.has(selection.lessonId)) {
-      const lessons = sortedSpecialLessons();
-      selection.lessonId = lessons.length > 0 ? lessons[0].specialLessonId : '';
-    }
-    if (selection.lessonClassFilter !== ALL_CLASSES_VALUE && !indexes.classById.has(selection.lessonClassFilter)) {
-      selection.lessonClassFilter = ALL_CLASSES_VALUE;
-    }
     if (!indexes.classById.has(selection.studentClassId)) { selection.studentClassId = firstClassId; }
     const studentsInClass = indexes.studentsByClass.get(selection.studentClassId) || [];
     if (!studentsInClass.some(student => student.studentId === selection.studentId)) {
@@ -690,15 +780,21 @@ const PAGE_HTML = String.raw`<!DOCTYPE html>
 
   // ─────────────── טבלת מערכת שבועית ───────────────
 
+  const DAY_HUES = [262, 205, 165, 38, 330, 15, 290];
+  function dayHue(dayName) {
+    const position = DAY_ORDER.indexOf(dayName);
+    return DAY_HUES[position === -1 ? 6 : position];
+  }
+
   function buildWeeklyTable(renderCell) {
     if (indexes.orderedDayNames.length === 0) {
       return element('p', { className: 'empty', text: 'עדיין לא הוגדרו משבצות זמן בלשונית TimeSlots.' });
     }
     const headerRow = element('tr', {}, [
       element('th', { className: 'period-header', text: 'שעה' }),
-      ...indexes.orderedDayNames.map(dayName => element('th', { text: dayName }))
+      ...indexes.orderedDayNames.map(dayName => element('th', { style: '--day-hue: ' + dayHue(dayName) }, element('span', { className: 'day-pill', text: dayName })))
     ]);
-    const bodyRows = indexes.orderedPeriodNumbers.map(periodNumber => {
+    const bodyRows = indexes.orderedPeriodNumbers.map((periodNumber, periodIndex) => {
       const anyTimeSlotInRow = indexes.orderedDayNames
         .map(dayName => indexes.timeSlotByDayAndPeriod.get(dayName + '|' + periodNumber))
         .find(Boolean);
@@ -706,13 +802,13 @@ const PAGE_HTML = String.raw`<!DOCTYPE html>
         ? element('span', { className: 'period-time', text: anyTimeSlotInRow.startTime + (anyTimeSlotInRow.endTime ? '–' + anyTimeSlotInRow.endTime : '') })
         : null;
       return element('tr', {}, [
-        element('th', { className: 'period-header' }, [String(periodNumber), periodTime]),
-        ...indexes.orderedDayNames.map(dayName => {
+        element('th', { className: 'period-header' }, [element('span', { className: 'period-number', text: String(periodNumber) }), periodTime]),
+        ...indexes.orderedDayNames.map((dayName, dayIndex) => {
           const timeSlot = indexes.timeSlotByDayAndPeriod.get(dayName + '|' + periodNumber);
           if (!timeSlot) {
             return element('td', { className: 'no-slot' });
           }
-          return element('td', { className: 'slot-cell' }, renderCell(timeSlot));
+          return element('td', { className: 'slot-cell', style: '--i: ' + (periodIndex + dayIndex) }, renderCell(timeSlot));
         })
       ]);
     });
@@ -722,120 +818,10 @@ const PAGE_HTML = String.raw`<!DOCTYPE html>
     ]));
   }
 
-  // ─────────────── לשונית: שיבוץ לפי שיעור ───────────────
-
-  function renderLessonTab() {
-    const container = document.getElementById('lessonTab');
-    container.replaceChildren();
-    const lessons = sortedSpecialLessons();
-    if (lessons.length === 0) {
-      container.append(element('div', { className: 'card' }, [
-        element('h2', { text: 'שיבוץ לפי שיעור' }),
-        element('p', { className: 'empty', text: 'עדיין לא הוגדרו שיעורים מיוחדים בלשונית SpecialLessons.' })
-      ]));
-      return;
-    }
-
-    const lesson = indexes.specialLessonById.get(selection.lessonId);
-    const assignedStudents = (indexes.assignmentsByLesson.get(lesson.specialLessonId) || [])
-      .map(assignment => ({ assignment, student: indexes.studentById.get(assignment.studentId) }))
-      .filter(entry => entry.student)
-      .sort((first, second) => {
-        const classComparison = compareHebrew(className(first.student.classId), className(second.student.classId));
-        return classComparison !== 0 ? classComparison : compareHebrew(first.student.studentName, second.student.studentName);
-      });
-
-    const lessonPicker = element('label', {}, ['שיעור מיוחד',
-      element('select', { onChange: event => { selection.lessonId = event.target.value; renderLessonTab(); } },
-        lessons.map(item => element('option', {
-          value: item.specialLessonId,
-          text: item.lessonName + ' — ' + timeSlotLabel(item.timeSlotId),
-          selected: item.specialLessonId === lesson.specialLessonId
-        })))
-    ]);
-
-    const printButton = element('button', { type: 'button', className: 'secondary', text: 'הדפסת רשימה', onClick: () => window.print() });
-
-    const assignedList = assignedStudents.length === 0
-      ? element('p', { className: 'empty', text: 'עדיין אין תלמידים משובצים לשיעור הזה.' })
-      : element('ul', { className: 'list' }, assignedStudents.map(({ assignment, student }) => element('li', {}, [
-          studentBadge(student),
-          element('button', {
-            type: 'button', className: 'danger no-print', text: 'הסרה', disabled: !applicationData.assignmentOpen,
-            onClick: () => runAction('removeAssignment', [student.studentId, lesson.specialLessonId], student.studentName + ' הוסר/ה מ"' + lesson.lessonName + '".')
-          })
-        ])));
-
-    const assignedCard = element('div', { className: 'card' }, [
-      element('h2', { className: 'lesson-title' }, [element('span', { className: 'lesson-dot', style: '--hue: ' + hueFor(lesson.specialLessonId) }), lesson.lessonName]),
-      element('p', { className: 'summary' }, [
-        element('span', { className: 'chip', text: timeSlotLabel(lesson.timeSlotId) }),
-        lesson.teacherName ? element('span', { className: 'chip', text: lesson.teacherName }) : null,
-        lesson.room ? element('span', { className: 'chip', text: lesson.room }) : null,
-        element('span', { className: 'chip count', text: assignedStudents.length + ' משובצים' })
-      ]),
-      assignedList
-    ]);
-
-    container.append(
-      element('div', { className: 'toolbar no-print' }, [lessonPicker, printButton]),
-      element('div', { className: 'columns' }, [assignedCard, buildCandidateCard(lesson)])
-    );
-  }
-
-  function buildCandidateCard(lesson) {
-    const filterToolbar = element('div', { className: 'toolbar' }, [
-      element('label', {}, ['כיתה', classSelect(selection.lessonClassFilter, value => { selection.lessonClassFilter = value; renderLessonTab(); }, true)]),
-      element('label', {}, ['חיפוש שם', element('input', {
-        type: 'search', value: selection.lessonNameFilter, placeholder: 'הקלידו שם…',
-        onInput: event => { selection.lessonNameFilter = event.target.value; updateCandidateList(lesson); }
-      })])
-    ]);
-    return element('div', { className: 'card no-print' }, [
-      element('h2', { text: 'הוספת תלמידים' }),
-      filterToolbar,
-      element('div', { id: 'candidateListContainer' }, buildCandidateList(lesson))
-    ]);
-  }
-
-  function updateCandidateList(lesson) {
-    document.getElementById('candidateListContainer').replaceChildren(buildCandidateList(lesson));
-  }
-
-  function buildCandidateList(lesson) {
-    const nameFilter = selection.lessonNameFilter.trim();
-    const classIds = selection.lessonClassFilter === ALL_CLASSES_VALUE
-      ? applicationData.classes.map(classRecord => classRecord.classId)
-      : [selection.lessonClassFilter];
-    const candidates = [];
-    classIds.forEach(classId => {
-      (indexes.studentsByClass.get(classId) || []).forEach(student => {
-        if (nameFilter === '' || student.studentName.indexOf(nameFilter) !== -1) {
-          candidates.push(student);
-        }
-      });
-    });
-    if (candidates.length === 0) {
-      return element('p', { className: 'empty', text: 'לא נמצאו תלמידים.' });
-    }
-    return element('ul', { className: 'list' }, candidates.map(student => {
-      const existingAssignment = indexes.assignmentByStudentAndTimeSlot.get(student.studentId + '|' + lesson.timeSlotId);
-      const studentLabel = studentBadge(student);
-      if (existingAssignment && existingAssignment.specialLessonId === lesson.specialLessonId) {
-        return element('li', {}, [studentLabel, element('span', { className: 'badge here', text: 'משובץ/ת כאן' })]);
-      }
-      if (existingAssignment) {
-        const otherLesson = indexes.specialLessonById.get(existingAssignment.specialLessonId);
-        return element('li', { className: 'unavailable' }, [studentLabel, element('span', { className: 'badge', text: 'כבר ב"' + (otherLesson ? otherLesson.lessonName : '') + '"' })]);
-      }
-      return element('li', {}, [studentLabel, element('button', {
-        type: 'button', className: 'small', text: 'שיבוץ', disabled: !applicationData.assignmentOpen,
-        onClick: () => runAction('assignStudentToLesson', [student.studentId, lesson.specialLessonId], student.studentName + ' שובץ/ה ל"' + lesson.lessonName + '".')
-      })]);
-    }));
-  }
-
   // ─────────────── לשונית: מערכת שעות (תלמיד) ───────────────
+
+  let lastRenderedStudentId = null;
+  let lastChangedSlotKey = null;
 
   function selectStudent(studentId) {
     selection.studentId = studentId;
@@ -880,8 +866,8 @@ const PAGE_HTML = String.raw`<!DOCTYPE html>
     const studentAssignments = applicationData.assignments.filter(assignment => assignment.studentId === student.studentId);
     container.append(element('div', { className: 'timetable-heading' }, [
       element('h2', {}, [
-        element('span', { className: 'avatar', style: '--hue: ' + hueFor(student.studentId + student.studentName), text: initials(student.studentName) }),
-        student.studentName,
+        element('span', { className: 'avatar big', style: '--hue: ' + hueFor(student.studentId + student.studentName), text: initials(student.studentName) }),
+        element('span', { className: 'gradient-text', text: student.studentName }),
         element('span', { className: 'secondary-text heading-class', text: className(student.classId) })
       ]),
       element('span', { className: 'chip count', text: studentAssignments.length === 0 ? 'אין שיעורים מיוחדים' : studentAssignments.length === 1 ? 'שיעור מיוחד אחד' : studentAssignments.length + ' שיעורים מיוחדים' })
@@ -890,7 +876,14 @@ const PAGE_HTML = String.raw`<!DOCTYPE html>
       element('span', { className: 'legend-item' }, [element('span', { className: 'legend-swatch options' }), applicationData.assignmentOpen ? 'יש שיעור מיוחד בשעה הזו (לחצו לבחירה)' : 'יש שיעור מיוחד בשעה הזו']),
       element('span', { className: 'legend-item' }, [element('span', { className: 'legend-swatch chosen' }), 'שובץ/ה לשיעור מיוחד'])
     ]));
-    container.append(buildWeeklyTable(timeSlot => buildStudentSlot(student, timeSlot)));
+    const table = buildWeeklyTable(timeSlot => buildStudentSlot(student, timeSlot));
+    if (student.studentId !== lastRenderedStudentId) {
+      table.classList.add('enter');
+      container.querySelector('.timetable-heading').classList.add('enter');
+    }
+    lastRenderedStudentId = student.studentId;
+    lastChangedSlotKey = null;
+    container.append(table);
   }
 
   function buildStudentSlot(student, timeSlot) {
@@ -908,6 +901,7 @@ const PAGE_HTML = String.raw`<!DOCTYPE html>
       classNames += ' is-special';
       style = '--hue: ' + hueFor(lesson.specialLessonId);
       content = [
+        element('span', { className: 'slot-spark', 'aria-hidden': 'true', text: '✦' }),
         element('strong', { className: 'slot-title', text: lesson.lessonName }),
         lessonDetails(lesson) ? element('span', { className: 'slot-detail', text: lessonDetails(lesson) }) : null,
         regularSubject ? element('span', { className: 'slot-replaced', text: 'במקום ' + regularSubject }) : null
@@ -921,11 +915,14 @@ const PAGE_HTML = String.raw`<!DOCTYPE html>
       ];
       if (lessonsInSlot.length > 0) {
         classNames += ' has-options';
-        content.push(element('span', { className: 'slot-hint no-print', text: lessonsInSlot.length === 1 ? 'שיעור מיוחד אחד' : lessonsInSlot.length + ' שיעורים מיוחדים' }));
+        content.push(element('span', { className: 'slot-hint no-print', text: '✦ ' + (lessonsInSlot.length === 1 ? 'שיעור מיוחד אחד' : lessonsInSlot.length + ' שיעורים מיוחדים') }));
       }
     }
     if (canChoose) {
       classNames += ' clickable';
+    }
+    if (lastChangedSlotKey === student.studentId + '|' + timeSlot.timeSlotId) {
+      classNames += ' just-changed';
     }
     const slot = element('div', {
       className: classNames,
@@ -960,6 +957,7 @@ const PAGE_HTML = String.raw`<!DOCTYPE html>
     function choose(lessonId) {
       closeSlotPicker();
       if (lessonId === currentLessonId) { return; }
+      lastChangedSlotKey = student.studentId + '|' + timeSlot.timeSlotId;
       const chosenLesson = lessonId ? indexes.specialLessonById.get(lessonId) : null;
       const message = chosenLesson
         ? student.studentName + ' שובץ/ה ל"' + chosenLesson.lessonName + '".'
@@ -967,12 +965,14 @@ const PAGE_HTML = String.raw`<!DOCTYPE html>
       runAction('setStudentSlotLesson', [student.studentId, timeSlot.timeSlotId, lessonId], message);
     }
 
+    let optionIndex = 0;
     function option(lessonId, title, detail, extra, hue) {
       const isCurrent = lessonId === currentLessonId;
       return element('button', {
         type: 'button',
+        'data-i': String(optionIndex++),
         className: 'picker-option' + (isCurrent ? ' current' : '') + (lessonId ? '' : ' regular-option'),
-        style: hue === null ? null : '--hue: ' + hue,
+        style: '--i: ' + optionIndex + (hue === null ? '' : '; --hue: ' + hue),
         'aria-pressed': isCurrent ? 'true' : 'false',
         onClick: () => choose(lessonId)
       }, [
@@ -1055,7 +1055,10 @@ const PAGE_HTML = String.raw`<!DOCTYPE html>
 
   function renderManageStudentsTab() {
     const container = document.getElementById('manageStudentsTab');
-    container.replaceChildren();
+    container.replaceChildren(element('div', { className: 'section-heading' }, [
+      element('h2', { className: 'gradient-text', text: 'ניהול תלמידים' }),
+      element('button', { type: 'button', className: 'secondary', text: '→ חזרה למערכת השעות', onClick: () => showTab('studentTab') })
+    ]));
     if (applicationData.classes.length === 0) {
       container.append(element('p', { className: 'empty', text: 'עדיין לא הוגדרו כיתות בלשונית Classes.' }));
       return;
@@ -1117,19 +1120,21 @@ const PAGE_HTML = String.raw`<!DOCTYPE html>
     if (!applicationData) { return; }
     closeSlotPicker();
     document.querySelectorAll('.tab-panel').forEach(panel => { panel.hidden = panel.id !== activeTabId; });
-    document.querySelectorAll('#tabBar button').forEach(button => {
-      button.classList.toggle('active', button.dataset.tab === activeTabId);
-    });
-    if (activeTabId === 'lessonTab') { renderLessonTab(); }
+    const manageButton = document.getElementById('manageButton');
+    const isManaging = activeTabId === 'manageStudentsTab';
+    manageButton.classList.toggle('active', isManaging);
+    manageButton.querySelector('.button-label').textContent = isManaging ? 'חזרה למערכת' : 'ניהול תלמידים';
     if (activeTabId === 'studentTab') { renderStudentTab(); }
     if (activeTabId === 'manageStudentsTab') { renderManageStudentsTab(); }
   }
 
-  document.getElementById('tabBar').addEventListener('click', event => {
-    const tabButton = event.target.closest('button[data-tab]');
-    if (!tabButton) { return; }
-    activeTabId = tabButton.dataset.tab;
+  function showTab(tabId) {
+    activeTabId = tabId;
     renderActiveTab();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+  document.getElementById('manageButton').addEventListener('click', () => {
+    showTab(activeTabId === 'manageStudentsTab' ? 'studentTab' : 'manageStudentsTab');
   });
   document.getElementById('loginForm').addEventListener('submit', handleLoginSubmit);
   document.getElementById('logoutButton').addEventListener('click', handleLogout);
