@@ -158,7 +158,7 @@
     table.timetable th.period-header { width: 58px; text-align: center; vertical-align: top; padding: 14px 0 0; }
     table.timetable thead th.period-header { padding: 12px 0 10px; font-weight: 600; font-size: 14px; color: var(--faint); }
     .period-number { font-size: 19px; font-weight: 300; color: var(--faint); }
-    .period-time { display: block; font-size: 12px; color: var(--faint); }
+    .period-time { unicode-bidi: isolate; display: block; text-align: inherit; font-size: 12px; color: var(--faint); }
     table.timetable td.no-slot { background-image: repeating-linear-gradient(-45deg, transparent 0 7px, var(--rule) 7px 8px); }
 
     .slot { position: relative; height: 100%; min-height: 72px; padding: 12px 14px; display: flex; flex-direction: column; gap: 2px; transition: background 0.15s; }
@@ -683,7 +683,7 @@
   function timeSlotLabel(timeSlotId) {
     const timeSlot = indexes.timeSlotById.get(timeSlotId);
     if (!timeSlot) { return 'משבצת לא מוגדרת'; }
-    const timeRange = timeSlot.startTime ? ' (' + timeSlot.startTime + (timeSlot.endTime ? '–' + timeSlot.endTime : '') + ')' : '';
+    const timeRange = timeSlot.startTime ? ' (\u2066' + timeSlot.startTime + (timeSlot.endTime ? '–' + timeSlot.endTime : '') + '\u2069)' : '';
     return 'יום ' + timeSlot.dayName + ', שעה ' + timeSlot.periodNumber + timeRange;
   }
 
@@ -767,7 +767,7 @@
         .map(dayName => indexes.timeSlotByDayAndPeriod.get(dayName + '|' + periodNumber))
         .find(Boolean);
       const periodTime = anyTimeSlotInRow && anyTimeSlotInRow.startTime
-        ? element('span', { className: 'period-time', text: anyTimeSlotInRow.startTime + (anyTimeSlotInRow.endTime ? '–' + anyTimeSlotInRow.endTime : '') })
+        ? element('span', { className: 'period-time', dir: 'ltr', text: anyTimeSlotInRow.startTime + (anyTimeSlotInRow.endTime ? '–' + anyTimeSlotInRow.endTime : '') })
         : null;
       return element('tr', {}, [
         element('th', { className: 'period-header' }, [element('span', { className: 'period-number', text: String(periodNumber) }), periodTime]),
