@@ -86,7 +86,9 @@
 
     /* ── כניסה: דף מחברת משובץ ── */
     .login-card { max-width: 400px; margin: 13vh auto 40px; padding: 40px 36px 28px; border-color: rgba(255,255,255,0.8); background: rgba(255,255,255,0.82); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); box-shadow: 0 30px 70px -30px rgba(37, 42, 54, 0.35); }
-    .login-card h1 { font-size: 36px; font-weight: 300; margin-bottom: 8px; }
+    .login-card h1 { font-size: 30px; font-weight: 300; margin-bottom: 6px; text-align: center; }
+    .school-logo { display: block; width: 78%; max-width: 280px; height: auto; margin: -8px auto 22px; }
+    .login-card .login-subtitle { text-align: center; }
     .login-card form { margin-top: 28px; }
     .login-card button[type=submit] { width: 100%; padding: 11px; margin-top: 4px; }
     .login-logo { display: none; }
@@ -332,7 +334,7 @@
 <body>
 
   <section id="loginView" class="card login-card">
-    <div class="login-logo"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18M8 14h2M14 14h2M8 18h2"/></svg></div>
+    <img class="school-logo" src="https://danosy.github.io/teachers-timetable/logo.png" width="640" height="427" alt="שדמה — האנתרופוסופי ברחובות">
     <h1>שיבוץ שיעורים</h1>
     <p class="login-subtitle">השבוע של כל תלמיד, עם השיעורים המיוחדים</p>
     <form id="loginForm">
@@ -439,7 +441,7 @@
 
   // כתובת השרת (Apps Script). משמשת כשהדף מתארח מחוץ לגוגל.
   // לעדכן יחד עם APP_VERSION בשרת בכל פרסום: דף ישן שנשאר פתוח יטען את עצמו מחדש
-  const APP_VERSION = '27';
+  const APP_VERSION = '28';
 
   const API_URL = 'https://script.google.com/macros/s/AKfycbymgjTRo7iOJHNDQDveLg9R0ZqGmqDgYFI1y6GMTZS_99zg70F6D56KES63ZXQUWJe45Q/exec';
 

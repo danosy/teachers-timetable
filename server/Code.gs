@@ -117,6 +117,7 @@ function getExistingSheet(sheetName) {
     const headers = SHEET_HEADERS[sheetName];
     newSheet.getRange(1, 1, 1, headers.length).setValues([headers]).setFontWeight('bold');
     newSheet.setFrozenRows(1);
+    noteTableWrite(sheetName);
     return newSheet;
   }
   if (!sheet) {
@@ -125,9 +126,126 @@ function getExistingSheet(sheetName) {
   return sheet;
 }
 
+// ───────────────────────────── עותק מהיר של הלשוניות ─────────────────────────────
+// קריאת לשונית מהגיליון לוקחת 0.2–0.4 שניות. לכן שומרים עותק של כל לשונית ב-CacheService (גישה מהירה),
+// תחת "מספר גרסה" של הלשונית. כל כתיבה של המערכת מעלה את הגרסה אחרי שהנתונים נשמרו (וכך העותק הישן
+// לא משמש יותר), וכך גם עריכה ידנית של תא בגיליון (onEdit). עותק נשמר לכל היותר 15 דקות, למקרה של
+// שינוי ידני ש-onEdit לא מדווח עליו (למשל מחיקת שורה שלמה).
+
+const TABLE_CACHE_SECONDS = 15 * 60;
+const tableValuesInThisRequest = {};
+const tablesChangedInThisRequest = new Set();
+let scriptLockDepth = 0;
+
+function tableGenerationKey(sheetName) {
+  return 'tablegen_' + sheetName;
+}
+
+function newTableGeneration() {
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+}
+
+/** תאריכים לא עוברים JSON כמו שהם, לכן שומרים אותם כמספר ומחזירים לתאריך בקריאה. */
+function packCells(values) {
+  return values.map(row => row.map(cell => (cell instanceof Date ? { d: cell.getTime() } : cell)));
+}
+
+function unpackCells(values) {
+  return values.map(row => row.map(cell => (cell && typeof cell === 'object' && 'd' in cell ? new Date(cell.d) : cell)));
+}
+
+/** הגרסאות הנוכחיות של כמה לשוניות. לשונית בלי גרסה מקבלת גרסה חדשה (כך עותק ישן לא יתאים לעולם). */
+function readTableGenerations(sheetNames) {
+  const cache = CacheService.getScriptCache();
+  const found = cache.getAll(sheetNames.map(tableGenerationKey));
+  const generations = {};
+  const created = {};
+  sheetNames.forEach(sheetName => {
+    const key = tableGenerationKey(sheetName);
+    generations[sheetName] = found[key] || (created[key] = newTableGeneration());
+  });
+  if (Object.keys(created).length > 0) {
+    cache.putAll(created, 21600);
+  }
+  return generations;
+}
+
+/** טוען מראש כמה לשוניות מהעותק המהיר, בשתי פניות במקום פנייה לכל לשונית. */
+function preloadTables(sheetNames) {
+  const wanted = sheetNames.filter(sheetName => !tableValuesInThisRequest[sheetName] && !tablesChangedInThisRequest.has(sheetName));
+  if (wanted.length === 0) {
+    return;
+  }
+  const generations = readTableGenerations(wanted);
+  const keys = wanted.map(sheetName => 'table_' + sheetName + '_' + generations[sheetName]);
+  const found = CacheService.getScriptCache().getAll(keys);
+  wanted.forEach((sheetName, index) => {
+    if (found[keys[index]]) {
+      tableValuesInThisRequest[sheetName] = unpackCells(JSON.parse(found[keys[index]]));
+    }
+  });
+}
+
+function readSheetValues(sheetName) {
+  if (tableValuesInThisRequest[sheetName]) {
+    return tableValuesInThisRequest[sheetName];
+  }
+  const changedHere = tablesChangedInThisRequest.has(sheetName);
+  const cache = CacheService.getScriptCache();
+  let key = null;
+  if (!changedHere) {
+    key = 'table_' + sheetName + '_' + readTableGenerations([sheetName])[sheetName];
+    const cached = cache.get(key);
+    if (cached) {
+      return (tableValuesInThisRequest[sheetName] = unpackCells(JSON.parse(cached)));
+    }
+  }
+  const values = getExistingSheet(sheetName).getDataRange().getValues();
+  if (key) {
+    const text = JSON.stringify(packCells(values));
+    if (text.length < 90000) {
+      cache.put(key, text, TABLE_CACHE_SECONDS);
+    }
+  }
+  return (tableValuesInThisRequest[sheetName] = values);
+}
+
+/** לקרוא אחרי כל כתיבה ללשונית. בתוך נעילה הגרסה עולה בסוף הפעולה; מחוץ לנעילה (תפריט) מיד. */
+function noteTableWrite(sheetName) {
+  delete tableValuesInThisRequest[sheetName];
+  tablesChangedInThisRequest.add(sheetName);
+  if (scriptLockDepth === 0) {
+    commitTableChanges();
+  }
+}
+
+/** שומר את כל הכתיבות לגיליון, ורק אז מעלה את הגרסה של הלשוניות שהשתנו. */
+function commitTableChanges() {
+  if (tablesChangedInThisRequest.size === 0) {
+    return;
+  }
+  SpreadsheetApp.flush();
+  const generations = {};
+  tablesChangedInThisRequest.forEach(sheetName => { generations[tableGenerationKey(sheetName)] = newTableGeneration(); });
+  CacheService.getScriptCache().putAll(generations, 21600);
+  tablesChangedInThisRequest.clear();
+}
+
+/** טריגר פשוט: עריכה ידנית של תא בגיליון מבטלת את העותק המהיר של הלשונית. */
+function onEdit(e) {
+  try {
+    const sheetName = e && e.range ? e.range.getSheet().getName() : null;
+    if (sheetName) {
+      CacheService.getScriptCache().put(tableGenerationKey(sheetName), newTableGeneration(), 21600);
+    }
+  } catch (error) {
+    // לא מפריעים לעריכה בגיליון
+  }
+}
+
 /** קורא לשונית ומחזיר רשימת אובייקטים לפי שורת הכותרות. כל אובייקט כולל גם rowNumber. */
 function readTable(sheetName) {
-  const values = getExistingSheet(sheetName).getDataRange().getValues();
+  const values = readSheetValues(sheetName);
   if (values.length < 2) {
     return [];
   }
@@ -152,6 +270,7 @@ function appendRecord(sheetName, record) {
   const headers = SHEET_HEADERS[sheetName];
   const rowValues = headers.map(header => (record[header] === undefined ? '' : record[header]));
   getExistingSheet(sheetName).appendRow(rowValues);
+  noteTableWrite(sheetName);
 }
 
 function appendRecords(sheetName, records) {
@@ -162,6 +281,7 @@ function appendRecords(sheetName, records) {
   const sheet = getExistingSheet(sheetName);
   const rows = records.map(record => headers.map(header => (record[header] === undefined ? '' : record[header])));
   sheet.getRange(sheet.getLastRow() + 1, 1, rows.length, headers.length).setValues(rows);
+  noteTableWrite(sheetName);
 }
 
 /** מוחק שורות מהסוף להתחלה, כדי שמספרי השורות לא יזוזו באמצע. */
@@ -171,6 +291,7 @@ function deleteRows(sheetName, rowNumbers) {
     .slice()
     .sort((first, second) => second - first)
     .forEach(rowNumber => sheet.deleteRow(rowNumber));
+  noteTableWrite(sheetName);
 }
 
 function normalizeId(value) {
@@ -247,12 +368,18 @@ function withScriptLock(action) {
   if (!lock.tryLock(LOCK_WAIT_MILLISECONDS)) {
     throw new Error('המערכת עמוסה כרגע. נסו שוב בעוד כמה שניות.');
   }
+  scriptLockDepth++;
   try {
     const result = action();
     SpreadsheetApp.flush();
     return result;
   } finally {
-    lock.releaseLock();
+    scriptLockDepth--;
+    try {
+      commitTableChanges();
+    } finally {
+      lock.releaseLock();
+    }
   }
 }
 
@@ -266,6 +393,7 @@ function setupSpreadsheet() {
       sheet.getRange(1, 1, 1, headers.length).setValues([headers]).setFontWeight('bold');
       sheet.setFrozenRows(1);
     }
+    noteTableWrite(sheetName);
   });
 
   // עמודות טקסט, כדי שגוגל לא יהפוך שעות, מזהים וסיסמאות מוצפנות למספרים או תאריכים
@@ -398,6 +526,7 @@ function saveTeacherCredentials(username, displayName, password) {
       getExistingSheet(SHEET_NAMES.teachers)
         .getRange(existingTeacher.rowNumber, hashColumn, 1, 2)
         .setValues([[passwordHash, passwordSalt]]);
+      noteTableWrite(SHEET_NAMES.teachers);
     } else {
       appendRecord(SHEET_NAMES.teachers, {
         Username: trimmedUsername,
@@ -467,9 +596,11 @@ function getInitialData(sessionToken) {
 }
 
 // לעדכן יחד עם APP_VERSION בדף (index.html) בכל פרסום
-const APP_VERSION = '27';
+const APP_VERSION = '28';
 
 function buildClientData(teacher) {
+  preloadTables([SHEET_NAMES.settings, SHEET_NAMES.classes, SHEET_NAMES.students, SHEET_NAMES.timeSlots,
+    SHEET_NAMES.classSchedule, SHEET_NAMES.specialLessons, SHEET_NAMES.assignments, SHEET_NAMES.lessonCatalog]);
   const specialLessons = readTable(SHEET_NAMES.specialLessons)
     .filter(row => normalizeId(row.SpecialLessonId) !== '')
     .map(row => ({
@@ -709,6 +840,8 @@ function setStudentSlotLesson(sessionToken, studentId, timeSlotId, specialLesson
   const normalizedLessonId = normalizeId(specialLessonId);
 
   return withScriptLock(() => {
+    preloadTables([SHEET_NAMES.settings, SHEET_NAMES.students, SHEET_NAMES.specialLessons, SHEET_NAMES.assignments,
+      SHEET_NAMES.classSchedule, SHEET_NAMES.timeSlots]);
     if (!isAssignmentOpen()) {
       throw new Error('השיבוץ סגור כרגע. אפשר רק לצפות.');
     }
@@ -780,6 +913,7 @@ function replaceTableRows(sheetName, records) {
     sheet.getRange(2, 1, records.length, headers.length)
       .setValues(records.map(record => headers.map(header => (record[header] === undefined ? '' : record[header]))));
   }
+  noteTableWrite(sheetName);
 }
 
 function cleanClassName(className) {
@@ -830,6 +964,7 @@ function renameClass(sessionToken, classId, newName) {
     assertClassNameFree(classes, cleanName, normalizedClassId);
     const nameColumn = SHEET_HEADERS[SHEET_NAMES.classes].indexOf('ClassName') + 1;
     getExistingSheet(SHEET_NAMES.classes).getRange(classRecord.rowNumber, nameColumn).setValue(cleanName);
+    noteTableWrite(SHEET_NAMES.classes);
     return buildClientData(teacher);
   });
 }
@@ -1088,6 +1223,7 @@ function saveClassSchedule(sessionToken, classId, entries) {
     if (allRows.length > 0) {
       sheet.getRange(2, 1, allRows.length, headers.length).setValues(allRows);
     }
+    noteTableWrite(SHEET_NAMES.classSchedule);
     return buildClientData(teacher);
   });
 }
@@ -1170,6 +1306,7 @@ function resetToSampleData() {
         if (lastRow > 1) {
           sheet.getRange(2, 1, lastRow - 1, SHEET_HEADERS[sheetName].length).clearContent();
         }
+        noteTableWrite(sheetName);
       });
     addSampleData();
   });

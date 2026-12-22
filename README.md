@@ -6,6 +6,8 @@ Teachers can add, rename and delete classes on the **ניהול** screen (deleti
 
 **Rule:** a student can take several special lessons a week, but can miss each regular subject only once a week. If a student already takes a special lesson in place of English, the timetable shows other English hours as "פוספס כבר השבוע" and the server refuses a second one. Hours with no regular lesson never count.
 
+**Speed:** the server keeps a copy of each spreadsheet tab in Apps Script's cache, so most requests don't read the spreadsheet at all. Every write through the app refreshes the copy, and so does editing a cell in the spreadsheet by hand (the `onEdit` trigger). Other hand changes, such as deleting whole rows, show up within 15 minutes.
+
 When a page is published, raise `APP_VERSION` in both `index.html` and `server/Code.gs`: a page left open in a browser then reloads itself once instead of running old code.
 
 **Closed hours:** periods 1 and 2 (the main lesson) never have special lessons: they can't be added to those hours and students can't be assigned there. To change this, set `LockedPeriods` in the `Settings` tab (for example `1,2`, or empty to open every hour).
@@ -17,6 +19,7 @@ A day can't have an empty period between two lessons. Both the page and the serv
 **Teacher link:** https://danosy.github.io/teachers-timetable/
 
 ## How it works
+- `logo.png`: the school logo on the login page.
 - `painting-wide.jpg`: the watercolor painting used as the background on every screen.
 - `index.html`: the teacher interface, hosted on GitHub Pages. This is the link you give to teachers.
 - `server/`: the Google Apps Script code. It is attached to the Google Sheets spreadsheet where all the data is stored.
