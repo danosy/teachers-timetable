@@ -57,7 +57,8 @@ const API_ACTIONS = {
   removeStudent: (...args) => removeStudent(...args),
   assignStudentToLesson: (...args) => assignStudentToLesson(...args),
   removeAssignment: (...args) => removeAssignment(...args),
-  setStudentSlotLesson: (...args) => setStudentSlotLesson(...args)
+  setStudentSlotLesson: (...args) => setStudentSlotLesson(...args),
+  saveClassSchedule: (...args) => saveClassSchedule(...args)
 };
 
 function doPost(event) {
@@ -678,6 +679,107 @@ function setStudentSlotLesson(sessionToken, studentId, timeSlotId, specialLesson
 }
 
 
+const MAXIMUM_SUBJECT_LENGTH = 40;
+
+/**
+ * מחזיר הודעת שגיאה אם ביום כלשהו יש שעה ריקה בין שני שיעורים, אחרת מחרוזת ריקה.
+ * filledTimeSlotIds: קבוצת המשבצות שיש בהן שיעור. timeSlots: כל משבצות הזמן.
+ */
+function findScheduleGap(filledTimeSlotIds, timeSlots) {
+  const periodsByDay = new Map();
+  timeSlots.forEach(timeSlot => {
+    if (!periodsByDay.has(timeSlot.dayName)) {
+      periodsByDay.set(timeSlot.dayName, []);
+    }
+    periodsByDay.get(timeSlot.dayName).push(timeSlot);
+  });
+  const problems = [];
+  periodsByDay.forEach((slotsOfDay, dayName) => {
+    slotsOfDay.sort((first, second) => first.periodNumber - second.periodNumber);
+    const filledPositions = [];
+    slotsOfDay.forEach((timeSlot, position) => {
+      if (filledTimeSlotIds.has(timeSlot.timeSlotId)) {
+        filledPositions.push(position);
+      }
+    });
+    if (filledPositions.length < 2) {
+      return;
+    }
+    for (let position = filledPositions[0] + 1; position < filledPositions[filledPositions.length - 1]; position++) {
+      if (!filledTimeSlotIds.has(slotsOfDay[position].timeSlotId)) {
+        problems.push('יום ' + dayName + ', שעה ' + slotsOfDay[position].periodNumber);
+      }
+    }
+  });
+  return problems.length === 0 ? '' : 'אי אפשר להשאיר שעה ריקה בין שני שיעורים: ' + problems.join('; ') + '.';
+}
+
+/**
+ * מחליף את כל המערכת הרגילה של כיתה אחת.
+ * entries: [{ timeSlotId, subject, teacherName }] — רק משבצות שיש בהן שיעור.
+ */
+function saveClassSchedule(sessionToken, classId, entries) {
+  const teacher = requireSession(sessionToken);
+  const normalizedClassId = normalizeId(classId);
+  if (!Array.isArray(entries)) {
+    throw new Error('המערכת שנשלחה לא תקינה.');
+  }
+
+  return withScriptLock(() => {
+    const classRecord = readTable(SHEET_NAMES.classes).find(row => normalizeId(row.ClassId) === normalizedClassId);
+    if (!classRecord) {
+      throw new Error('הכיתה לא נמצאה. ייתכן שהיא הוסרה.');
+    }
+    const timeSlots = readTable(SHEET_NAMES.timeSlots)
+      .filter(row => normalizeId(row.TimeSlotId) !== '')
+      .map(row => ({ timeSlotId: normalizeId(row.TimeSlotId), dayName: normalizeId(row.DayName), periodNumber: Number(row.PeriodNumber) }));
+    const knownTimeSlotIds = new Set(timeSlots.map(timeSlot => timeSlot.timeSlotId));
+
+    const newRecords = [];
+    const filledTimeSlotIds = new Set();
+    entries.forEach(entry => {
+      const timeSlotId = normalizeId(entry && entry.timeSlotId);
+      const subject = normalizeId(entry && entry.subject).replace(/\s+/g, ' ');
+      const teacherName = normalizeId(entry && entry.teacherName).replace(/\s+/g, ' ');
+      if (subject === '') {
+        return;
+      }
+      if (!knownTimeSlotIds.has(timeSlotId)) {
+        throw new Error('משבצת זמן לא מוכרת: ' + timeSlotId);
+      }
+      if (filledTimeSlotIds.has(timeSlotId)) {
+        throw new Error('נשלחו שני שיעורים לאותה שעה.');
+      }
+      if (subject.length > MAXIMUM_SUBJECT_LENGTH || teacherName.length > MAXIMUM_SUBJECT_LENGTH) {
+        throw new Error('שם שיעור או מורה ארוך מדי (עד ' + MAXIMUM_SUBJECT_LENGTH + ' תווים).');
+      }
+      filledTimeSlotIds.add(timeSlotId);
+      newRecords.push({ ClassId: normalizedClassId, TimeSlotId: timeSlotId, Subject: subject, TeacherName: teacherName });
+    });
+
+    const gapMessage = findScheduleGap(filledTimeSlotIds, timeSlots);
+    if (gapMessage !== '') {
+      throw new Error(gapMessage);
+    }
+
+    // כותבים את הלשונית מחדש בבת אחת: שורות של כיתות אחרות נשארות, שורות הכיתה הזו מוחלפות
+    const headers = SHEET_HEADERS[SHEET_NAMES.classSchedule];
+    const sheet = getExistingSheet(SHEET_NAMES.classSchedule);
+    const keptRows = readTable(SHEET_NAMES.classSchedule)
+      .filter(row => normalizeId(row.ClassId) !== normalizedClassId && normalizeId(row.ClassId) !== '')
+      .map(row => headers.map(header => (row[header] === undefined ? '' : row[header])));
+    const newRows = newRecords.map(record => headers.map(header => record[header]));
+    const allRows = keptRows.concat(newRows);
+    const lastRow = sheet.getLastRow();
+    if (lastRow > 1) {
+      sheet.getRange(2, 1, lastRow - 1, headers.length).clearContent();
+    }
+    if (allRows.length > 0) {
+      sheet.getRange(2, 1, allRows.length, headers.length).setValues(allRows);
+    }
+    return buildClientData(teacher);
+  });
+}
 
 // ───────────────────────────── נתוני דוגמה ─────────────────────────────
 

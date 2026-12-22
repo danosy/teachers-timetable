@@ -2,6 +2,9 @@
 
 A web page where teachers assign students to special lessons. Each student can be in only one special lesson per time slot.
 
+Teachers can also edit each class's regular timetable on the **עריכת מערכת** screen: add or remove lessons, then save.
+A day can't have an empty period between two lessons. Both the page and the server check this before anything is saved.
+
 **Teacher link:** https://danosy.github.io/teachers-timetable/
 
 ## How it works
