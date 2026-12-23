@@ -98,7 +98,18 @@ const PAGE_HTML = String.raw`<!DOCTYPE html>
     .guide-link { display: block; text-align: center; margin-top: 14px; color: var(--pencil); font-size: 14px; text-decoration: underline; text-underline-offset: 3px; }
     .guide-link:hover { color: #5c3310; }
     .login-card form { margin-top: 28px; }
-    .login-card button[type=submit] { width: 100%; padding: 11px; margin-top: 4px; }
+    .login-card button[type=submit] { width: 100%; padding: 11px; margin-top: 4px; display: inline-flex; align-items: center; justify-content: center; gap: 10px; }
+    .login-card { position: relative; overflow: hidden; }
+    .login-progress { position: absolute; top: 0; left: 0; right: 0; height: 4px; overflow: hidden; opacity: 0; transition: opacity .3s; }
+    .login-progress::before { content: ''; position: absolute; top: 0; bottom: 0; width: 35%; border-radius: 4px; background: linear-gradient(90deg, transparent, #b56602, #e0a040, transparent); animation: loginSweep 1.4s ease-in-out infinite; }
+    .login-card.is-loading .login-progress { opacity: 1; }
+    .login-card.is-loading .school-logo { animation: logoBreath 2.2s ease-in-out infinite; }
+    .btn-spinner { width: 17px; height: 17px; border-radius: 50%; border: 2.5px solid rgba(255,255,255,.35); border-top-color: #fff; animation: spin .8s linear infinite; flex: none; }
+    .login-card.is-loading input { opacity: .6; }
+    .login-card.is-loading button[type=submit]:disabled { opacity: 1; cursor: progress; }
+    @keyframes loginSweep { from { left: -35%; } to { left: 100%; } }
+    @keyframes logoBreath { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.035); opacity: .82; } }
+    @media (prefers-reduced-motion: reduce) { .login-progress::before, .login-card.is-loading .school-logo { animation: none; } .login-progress::before { left: 0; width: 100%; } }
     .login-logo { display: none; }
     .login-subtitle { color: var(--pencil); margin: 0; }
     .error { color: var(--danger); min-height: 22px; margin: 12px 0 0; font-size: 14px; }
@@ -342,6 +353,7 @@ const PAGE_HTML = String.raw`<!DOCTYPE html>
 <body>
 
   <section id="loginView" class="card login-card">
+    <div class="login-progress" aria-hidden="true"></div>
     <img class="school-logo" src="https://danosy.github.io/teachers-timetable/logo.png" width="640" height="427" alt="שדמה — האנתרופוסופי ברחובות">
     <h1>שיבוץ שיעורים</h1>
     <p class="login-subtitle">השבוע של כל תלמיד, עם השיעורים המיוחדים</p>
@@ -450,7 +462,7 @@ const PAGE_HTML = String.raw`<!DOCTYPE html>
 
   // כתובת השרת (Apps Script). משמשת כשהדף מתארח מחוץ לגוגל.
   // לעדכן יחד עם APP_VERSION בשרת בכל פרסום: דף ישן שנשאר פתוח יטען את עצמו מחדש
-  const APP_VERSION = '30';
+  const APP_VERSION = '31';
 
   const API_URL = 'https://script.google.com/macros/s/AKfycbymgjTRo7iOJHNDQDveLg9R0ZqGmqDgYFI1y6GMTZS_99zg70F6D56KES63ZXQUWJe45Q/exec';
 
@@ -517,7 +529,21 @@ const PAGE_HTML = String.raw`<!DOCTYPE html>
     const loginButton = document.getElementById('loginButton');
     loginMessage.textContent = '';
     loginButton.disabled = true;
-    loginButton.textContent = 'מתחבר…';
+    const loginCard = document.getElementById('loginView');
+    const loginInputs = loginCard.querySelectorAll('input');
+    const showLoginStep = text => {
+      loginButton.replaceChildren(element('span', { className: 'btn-spinner' }), element('span', { text: text }));
+    };
+    loginCard.classList.add('is-loading');
+    loginCard.setAttribute('aria-busy', 'true');
+    loginInputs.forEach(input => { input.readOnly = true; });
+    showLoginStep('מתחבר…');
+    // הכניסה לוקחת כמה שניות: מחליפים את הטקסט כדי שיהיה ברור שמשהו קורה
+    const loginStepTimers = [
+      setTimeout(() => showLoginStep('בודק את הפרטים…'), 1500),
+      setTimeout(() => showLoginStep('טוען את המערכות…'), 3500),
+      setTimeout(() => showLoginStep('עוד רגע…'), 7500)
+    ];
     try {
       const loginResult = await callServer(
         'login',
@@ -537,6 +563,10 @@ const PAGE_HTML = String.raw`<!DOCTYPE html>
     } catch (error) {
       loginMessage.textContent = errorText(error);
     } finally {
+      loginStepTimers.forEach(clearTimeout);
+      loginCard.classList.remove('is-loading');
+      loginCard.removeAttribute('aria-busy');
+      loginInputs.forEach(input => { input.readOnly = false; });
       loginButton.disabled = false;
       loginButton.textContent = 'כניסה';
     }
