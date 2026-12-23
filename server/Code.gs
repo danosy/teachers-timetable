@@ -596,7 +596,7 @@ function getInitialData(sessionToken) {
 }
 
 // לעדכן יחד עם APP_VERSION בדף (index.html) בכל פרסום
-const APP_VERSION = '31';
+const APP_VERSION = '32';
 
 function buildClientData(teacher) {
   preloadTables([SHEET_NAMES.settings, SHEET_NAMES.classes, SHEET_NAMES.students, SHEET_NAMES.timeSlots,

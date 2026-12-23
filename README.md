@@ -21,6 +21,7 @@ A day can't have an empty period between two lessons. Both the page and the serv
 ## How it works
 - `logo.png`: the school logo on the login page.
 - `guide-he.pdf`: a step-by-step user guide in Hebrew, for staff. Download link: https://danosy.github.io/teachers-timetable/guide-he.pdf
+- `guide-video.mp4`: a short tutorial video in Hebrew (made-up student names). Link: https://danosy.github.io/teachers-timetable/guide-video.mp4
 - `painting-wide.jpg`: the watercolor painting used as the background on every screen.
 - `index.html`: the teacher interface, hosted on GitHub Pages. This is the link you give to teachers.
 - `server/`: the Google Apps Script code. It is attached to the Google Sheets spreadsheet where all the data is stored.
