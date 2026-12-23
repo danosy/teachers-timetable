@@ -95,6 +95,28 @@ const PAGE_HTML = String.raw`<!DOCTYPE html>
     .login-card h1 { font-size: 30px; font-weight: 300; margin-bottom: 6px; text-align: center; }
     .school-logo { display: block; width: 78%; max-width: 280px; height: auto; margin: -8px auto 22px; }
     .login-card .login-subtitle { text-align: center; }
+    .help-wrap { position: relative; display: inline-flex; }
+    #helpButton.has-hint::after { content: ''; position: absolute; top: 5px; left: 6px; width: 9px; height: 9px; border-radius: 50%; background: #b56602; box-shadow: 0 0 0 0 rgba(181,102,2,.6); animation: helpPulse 1.8s ease-out infinite; }
+    #helpButton { position: relative; }
+    @keyframes helpPulse { 70% { box-shadow: 0 0 0 9px rgba(181,102,2,0); } 100% { box-shadow: 0 0 0 0 rgba(181,102,2,0); } }
+    .help-hint { position: absolute; top: calc(100% + 12px); left: 0; z-index: 60; width: 250px; display: flex; gap: 8px; align-items: flex-start; padding: 11px 12px 11px 10px; border-radius: 12px; background: #4a2a0e; color: #fff; font-size: 14.5px; line-height: 1.45; box-shadow: 0 12px 30px -10px rgba(40,20,5,.45); animation: pickerIn .3s ease-out; }
+    .help-hint::before { content: ''; position: absolute; top: -6px; left: 22px; width: 12px; height: 12px; background: #4a2a0e; transform: rotate(45deg); }
+    .help-hint[hidden] { display: none; }
+    .help-hint span { flex: 1; }
+    button.help-hint-close { flex: none; padding: 0 4px; border: 0; background: transparent; color: rgba(255,255,255,.8); font-size: 13px; line-height: 1.6; }
+    button.help-hint-close:hover:not(:disabled) { background: transparent; color: #fff; }
+    .help-backdrop { position: fixed; inset: 0; z-index: 80; background: rgba(30,24,18,.45); animation: fadeIn .2s; }
+    .help-dialog { position: fixed; z-index: 81; top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(820px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow: auto; padding: 22px 24px 20px; border-radius: 18px; background: #fff; box-shadow: 0 30px 80px -20px rgba(30,20,10,.5); animation: fadeIn .2s; }
+    .help-dialog[hidden], .help-backdrop[hidden] { display: none; }
+    .help-head { display: flex; gap: 16px; justify-content: space-between; align-items: flex-start; margin-bottom: 14px; }
+    .help-head h2 { margin: 0 0 4px; font-size: 24px; font-weight: 500; }
+    .help-head p { margin: 0; color: var(--pencil); }
+    .help-dialog video { display: block; width: 100%; aspect-ratio: 16 / 9; border-radius: 12px; background: #1d1a17; }
+    .help-actions { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; margin-top: 16px; }
+    .help-pdf { display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 10px; background: var(--pen); color: #fff; font-weight: 500; text-decoration: none; }
+    .help-pdf:hover { background: var(--pen-dark); }
+    .help-note { color: var(--pencil); font-size: 14px; }
+    @media (max-width: 640px) { .help-dialog { padding: 16px; } .help-head h2 { font-size: 20px; } .help-hint { width: 220px; left: -40px; } .help-hint::before { left: 58px; } }
     .guide-links { display: flex; justify-content: center; gap: 22px; flex-wrap: wrap; margin-top: 14px; }
     .guide-link { display: block; text-align: center; margin-top: 0; color: var(--pencil); font-size: 14px; text-decoration: underline; text-underline-offset: 3px; }
     .guide-link:hover { color: #5c3310; }
@@ -382,6 +404,13 @@ const PAGE_HTML = String.raw`<!DOCTYPE html>
       <span id="teacherNameLabel" class="teacher-name"></span>
       <button id="editScheduleButton" class="ghost" type="button" data-label="עריכת מערכת"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4M10 17l5-5 2 2-5 5h-2z"/></svg><span class="button-label">עריכת מערכת</span></button>
       <button id="manageButton" class="ghost" type="button" data-label="ניהול"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-3.5 3-5.5 7-5.5s7 2 7 5.5M18 8v6M15 11h6"/></svg><span class="button-label">ניהול</span></button>
+      <span class="help-wrap">
+        <button id="helpButton" class="ghost" type="button" title="עזרה: מדריך וסרטון הדרכה"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="M9.3 9.2a2.8 2.8 0 0 1 5.4 1c0 1.9-2.7 2.5-2.7 4"/><circle cx="12" cy="17.4" r=".6" fill="currentColor"/></svg><span class="button-label">עזרה</span></button>
+        <span id="helpHint" class="help-hint no-print" role="status" hidden>
+          <span>חדשים כאן? כאן יש מדריך וסרטון הדרכה קצר</span>
+          <button id="helpHintClose" class="help-hint-close" type="button" aria-label="סגירה">✕</button>
+        </span>
+      </span>
       <button id="refreshButton" class="ghost icon-only" type="button" title="רענון" aria-label="רענון"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button>
       <button id="logoutButton" class="ghost" type="button"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l-5-5 5-5M5 12h11"/></svg><span class="button-label">יציאה</span></button>
     </header>
@@ -395,6 +424,23 @@ const PAGE_HTML = String.raw`<!DOCTYPE html>
   </div>
 
   <div id="pickerBackdrop" class="picker-backdrop no-print" hidden></div>
+  <div id="helpBackdrop" class="help-backdrop no-print" hidden></div>
+  <div id="helpDialog" class="help-dialog no-print" role="dialog" aria-modal="true" aria-labelledby="helpTitle" hidden>
+    <div class="help-head">
+      <div>
+        <h2 id="helpTitle">עזרה</h2>
+        <p>סרטון קצר שמראה איך עובדים עם המערכת, ומדריך מלא צעד אחרי צעד.</p>
+      </div>
+      <button id="helpClose" class="secondary icon-button" type="button" aria-label="סגירה">✕</button>
+    </div>
+    <video id="helpVideo" controls preload="none" playsinline poster="https://danosy.github.io/teachers-timetable/help-poster.jpg">
+      <source src="https://danosy.github.io/teachers-timetable/guide-video.mp4" type="video/mp4">
+    </video>
+    <div class="help-actions">
+      <a class="help-pdf" href="https://danosy.github.io/teachers-timetable/guide-he.pdf" target="_blank" rel="noopener"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>פתיחת המדריך המלא (PDF)</a>
+      <span class="help-note">אפשר להדפיס את המדריך ולשמור ליד המחשב.</span>
+    </div>
+  </div>
   <div id="slotPicker" class="slot-picker no-print" role="dialog" aria-modal="true" hidden></div>
 
   <div id="busyOverlay" class="busy-overlay no-print" hidden><span>רגע…</span></div>
@@ -466,7 +512,7 @@ const PAGE_HTML = String.raw`<!DOCTYPE html>
 
   // כתובת השרת (Apps Script). משמשת כשהדף מתארח מחוץ לגוגל.
   // לעדכן יחד עם APP_VERSION בשרת בכל פרסום: דף ישן שנשאר פתוח יטען את עצמו מחדש
-  const APP_VERSION = '32';
+  const APP_VERSION = '33';
 
   const API_URL = 'https://script.google.com/macros/s/AKfycbymgjTRo7iOJHNDQDveLg9R0ZqGmqDgYFI1y6GMTZS_99zg70F6D56KES63ZXQUWJe45Q/exec';
 
@@ -561,6 +607,7 @@ const PAGE_HTML = String.raw`<!DOCTYPE html>
         applyData(loginResult.data);
         document.getElementById('loginView').hidden = true;
         document.getElementById('applicationView').hidden = false;
+        maybeShowHelpHint();
       } else {
         await loadData();
       }
@@ -576,10 +623,58 @@ const PAGE_HTML = String.raw`<!DOCTYPE html>
     }
   }
 
+  // ─────────────── עזרה ───────────────
+
+  const HELP_SEEN_KEY = 'helpSeen';
+
+  function helpWasSeen() {
+    try { return localStorage.getItem(HELP_SEEN_KEY) === '1'; } catch (error) { return true; }
+  }
+
+  function markHelpSeen() {
+    try { localStorage.setItem(HELP_SEEN_KEY, '1'); } catch (error) { /* לא קריטי */ }
+    document.getElementById('helpButton').classList.remove('has-hint');
+    document.getElementById('helpHint').hidden = true;
+  }
+
+  /** בכניסה הראשונה מהמחשב/הטלפון הזה: נקודה מהבהבת ובועה שמפנה לעזרה. */
+  function maybeShowHelpHint() {
+    if (helpWasSeen()) {
+      return;
+    }
+    document.getElementById('helpButton').classList.add('has-hint');
+    document.getElementById('helpHint').hidden = false;
+  }
+
+  function openHelp() {
+    markHelpSeen();
+    document.getElementById('helpBackdrop').hidden = false;
+    document.getElementById('helpDialog').hidden = false;
+    document.getElementById('helpClose').focus();
+  }
+
+  function closeHelp() {
+    const dialog = document.getElementById('helpDialog');
+    if (dialog.hidden) {
+      return;
+    }
+    document.getElementById('helpVideo').pause();
+    dialog.hidden = true;
+    document.getElementById('helpBackdrop').hidden = true;
+    document.getElementById('helpButton').focus();
+  }
+
+  document.getElementById('helpButton').addEventListener('click', openHelp);
+  document.getElementById('helpClose').addEventListener('click', closeHelp);
+  document.getElementById('helpBackdrop').addEventListener('click', closeHelp);
+  document.getElementById('helpHintClose').addEventListener('click', markHelpSeen);
+  document.addEventListener('keydown', event => { if (event.key === 'Escape') { closeHelp(); } });
+
   function showLogin(message) {
     sessionToken = null;
     applicationData = null;
     storeToken(null);
+    closeHelp();
     document.getElementById('applicationView').hidden = true;
     document.getElementById('loginView').hidden = false;
     document.getElementById('loginMessage').textContent = message || '';
@@ -600,6 +695,7 @@ const PAGE_HTML = String.raw`<!DOCTYPE html>
       applyData(data);
       document.getElementById('loginView').hidden = true;
       document.getElementById('applicationView').hidden = false;
+      maybeShowHelpHint();
     } catch (error) {
       if (isSessionExpired(error)) {
         showLogin('החיבור הסתיים. יש להתחבר מחדש.');
