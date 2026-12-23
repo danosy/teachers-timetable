@@ -95,6 +95,8 @@ const PAGE_HTML = String.raw`<!DOCTYPE html>
     .login-card h1 { font-size: 30px; font-weight: 300; margin-bottom: 6px; text-align: center; }
     .school-logo { display: block; width: 78%; max-width: 280px; height: auto; margin: -8px auto 22px; }
     .login-card .login-subtitle { text-align: center; }
+    .guide-link { display: block; text-align: center; margin-top: 14px; color: var(--pencil); font-size: 14px; text-decoration: underline; text-underline-offset: 3px; }
+    .guide-link:hover { color: #5c3310; }
     .login-card form { margin-top: 28px; }
     .login-card button[type=submit] { width: 100%; padding: 11px; margin-top: 4px; }
     .login-logo { display: none; }
@@ -353,6 +355,7 @@ const PAGE_HTML = String.raw`<!DOCTYPE html>
       <button type="submit" id="loginButton">כניסה</button>
       <p id="loginMessage" class="error"></p>
     </form>
+    <a class="guide-link" href="https://danosy.github.io/teachers-timetable/guide-he.pdf" target="_blank" rel="noopener">מדריך שימוש (PDF)</a>
   </section>
 
   <div id="applicationView" hidden>
@@ -447,7 +450,7 @@ const PAGE_HTML = String.raw`<!DOCTYPE html>
 
   // כתובת השרת (Apps Script). משמשת כשהדף מתארח מחוץ לגוגל.
   // לעדכן יחד עם APP_VERSION בשרת בכל פרסום: דף ישן שנשאר פתוח יטען את עצמו מחדש
-  const APP_VERSION = '29';
+  const APP_VERSION = '30';
 
   const API_URL = 'https://script.google.com/macros/s/AKfycbymgjTRo7iOJHNDQDveLg9R0ZqGmqDgYFI1y6GMTZS_99zg70F6D56KES63ZXQUWJe45Q/exec';
 
