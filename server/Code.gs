@@ -41,10 +41,13 @@ const SESSION_EXPIRED_MARKER = 'SESSION_EXPIRED';
 
 // ───────────────────────────── כניסה לאתר ותפריט בגיליון ─────────────────────────────
 
+// אבטחה: לא מגישים כאן דף HTML. כל דף שגוגל מגיש עבור הסקריפט יכול לקרוא לכל פונקציה בשרת
+// (google.script.run) בלי להתחבר. הממשק מתארח ב-GitHub Pages ומדבר עם השרת רק דרך doPost.
+const SITE_ADDRESS = 'https://danosy.github.io/teachers-timetable/';
+
 function doGet() {
-  return HtmlService.createHtmlOutput(getPageHtml())
-    .setTitle('מערכת שיבוץ שיעורים')
-    .addMetaTag('viewport', 'width=device-width, initial-scale=1');
+  return ContentService.createTextOutput('מערכת שיבוץ השיעורים נמצאת בכתובת: ' + SITE_ADDRESS)
+    .setMimeType(ContentService.MimeType.TEXT);
 }
 
 /**
