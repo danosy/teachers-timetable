@@ -111,6 +111,42 @@
     .help-pdf:hover { background: var(--pen-dark); }
     .help-note { color: var(--pencil); font-size: 14px; }
     @media (max-width: 640px) { .help-dialog { padding: 16px; } .help-head h2 { font-size: 20px; } .help-hint { width: 220px; left: -40px; } .help-hint::before { left: 58px; } }
+    .login-step[hidden] { display: none; }
+    .step-intro { margin: 0 0 16px; color: var(--graphite); text-align: center; line-height: 1.6; }
+    .code-input { font-size: 26px !important; letter-spacing: 10px; text-align: center; font-variant-numeric: tabular-nums; }
+    .step-links { display: flex; justify-content: space-between; margin-top: 14px; }
+    button.link-button { padding: 2px 0; border: 0; background: transparent; color: var(--pen); font-weight: 500; text-decoration: underline; text-underline-offset: 3px; }
+    button.link-button:hover:not(:disabled) { background: transparent; color: var(--pen-dark); }
+    button.link-button:disabled { color: var(--pencil); text-decoration: none; opacity: 1; }
+    .password-rules { margin: -4px 0 14px; font-size: 13.5px; color: var(--pencil); }
+    #loginMessage:empty { display: none; }
+    #loginMessage { margin-top: 12px; text-align: center; }
+    button.name-button { padding: 4px 8px; border: 0; background: transparent; font: inherit; color: inherit; cursor: pointer; border-radius: 8px; }
+    button.name-button:hover:not(:disabled) { background: var(--pen-soft); color: inherit; border-color: transparent; }
+    .form-dialog { width: min(480px, calc(100vw - 32px)); }
+    .form-dialog form label { display: block; margin-bottom: 12px; }
+    .form-dialog .dialog-actions { display: flex; gap: 10px; justify-content: flex-start; margin-top: 6px; }
+    .secret-box { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 10px 0 14px; padding: 14px 16px; border-radius: 12px; background: #fbf5ea; border: 1px dashed #d9b77a; }
+    .secret-value { font: 600 24px/1.2 ui-monospace, Menlo, Consolas, monospace; letter-spacing: 1px; direction: ltr; user-select: all; }
+    .dialog-warning { color: #8a4b0f; font-size: 14px; }
+    .users-table, .log-table { width: 100%; border-collapse: collapse; }
+    .users-table th, .users-table td, .log-table th, .log-table td { padding: 10px 8px; border-bottom: 1px solid var(--rule); text-align: right; vertical-align: top; }
+    .users-table th, .log-table th { font-size: 13px; color: var(--pencil); font-weight: 500; }
+    .log-table td { font-size: 14px; }
+    .log-table td.log-time { white-space: nowrap; color: var(--pencil); direction: ltr; text-align: right; }
+    .user-cell b { display: block; }
+    .user-cell span { color: var(--pencil); font-size: 13.5px; }
+    .user-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+    .user-actions button { padding: 5px 10px; font-size: 13.5px; }
+    .tag { display: inline-block; margin: 0 0 3px 4px; padding: 1px 9px; border-radius: 999px; font-size: 12.5px; font-weight: 500; background: var(--pen-soft); color: var(--pen-dark); white-space: nowrap; }
+    .tag.admin { background: #f3e6d2; color: #7a4510; }
+    .tag.blocked { background: rgba(214,69,65,.12); color: #a23b36; }
+    .tag.warning { background: #fbf0d9; color: #8a5a0f; }
+    .tag.self { background: #e7f0e1; color: #3f6a2a; }
+    .table-scroll { overflow-x: auto; }
+    .log-toolbar { display: flex; gap: 10px; align-items: center; margin-bottom: 10px; flex-wrap: wrap; }
+    .log-toolbar input { max-width: 260px; }
+    .new-user-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; align-items: end; }
     .guide-links { display: flex; justify-content: center; gap: 22px; flex-wrap: wrap; margin-top: 14px; }
     .guide-link { display: block; text-align: center; margin-top: 0; color: var(--pencil); font-size: 14px; text-decoration: underline; text-underline-offset: 3px; }
     .guide-link:hover { color: #5c3310; }
@@ -374,16 +410,38 @@
     <img class="school-logo" src="https://danosy.github.io/teachers-timetable/logo.png" width="640" height="427" alt="שדמה — האנתרופוסופי ברחובות">
     <h1>שיבוץ שיעורים</h1>
     <p class="login-subtitle">השבוע של כל תלמיד, עם השיעורים המיוחדים</p>
-    <form id="loginForm">
+    <form id="loginForm" class="login-step">
       <label>שם משתמש
-        <input id="usernameInput" autocomplete="username" required>
+        <input id="usernameInput" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="80" required>
       </label>
       <label>סיסמה
-        <input id="passwordInput" type="password" autocomplete="current-password" required>
+        <input id="passwordInput" type="password" autocomplete="current-password" maxlength="200" required>
       </label>
       <button type="submit" id="loginButton">כניסה</button>
-      <p id="loginMessage" class="error"></p>
     </form>
+    <form id="codeForm" class="login-step" hidden>
+      <p class="step-intro">שלחנו קוד בן 6 ספרות לאימייל <b id="codeEmailHint" dir="ltr"></b>.<br>הקוד תקף ל-10 דקות.</p>
+      <label>קוד מהאימייל
+        <input id="codeInput" class="code-input" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]*" maxlength="7" dir="ltr" required>
+      </label>
+      <button type="submit" id="codeButton">אישור</button>
+      <div class="step-links">
+        <button type="button" id="resendCodeButton" class="link-button">שליחת קוד חדש</button>
+        <button type="button" id="restartLoginButton" class="link-button">חזרה</button>
+      </div>
+    </form>
+    <form id="newPasswordForm" class="login-step" hidden>
+      <p class="step-intro">זו כניסה ראשונה עם סיסמה זמנית. בחרו סיסמה חדשה משלכם.</p>
+      <label>סיסמה חדשה
+        <input id="newPasswordInput" type="password" autocomplete="new-password" minlength="10" maxlength="200" required>
+      </label>
+      <label>שוב, לאימות
+        <input id="newPasswordRepeatInput" type="password" autocomplete="new-password" minlength="10" maxlength="200" required>
+      </label>
+      <p class="password-rules">לפחות 10 תווים. אפשר משפט קצר שקל לזכור. בלי שם המשתמש.</p>
+      <button type="submit" id="newPasswordButton">שמירה וכניסה</button>
+    </form>
+    <p id="loginMessage" class="error" role="alert"></p>
     <div class="guide-links">
       <a class="guide-link" href="https://danosy.github.io/teachers-timetable/guide-he.pdf" target="_blank" rel="noopener">מדריך שימוש (PDF)</a>
       <a class="guide-link" href="https://danosy.github.io/teachers-timetable/guide-video.mp4" target="_blank" rel="noopener">סרטון הדרכה</a>
@@ -395,9 +453,10 @@
       <span class="brand"><span class="brand-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></span><span class="title">מערכת שיבוץ שיעורים</span></span>
       <span class="spacer"></span>
       <span id="saveState" class="save-state" aria-live="polite" hidden></span>
-      <span id="teacherNameLabel" class="teacher-name"></span>
+      <button id="teacherNameLabel" class="teacher-name name-button" type="button" title="החלפת סיסמה"></button>
       <button id="editScheduleButton" class="ghost" type="button" data-label="עריכת מערכת"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4M10 17l5-5 2 2-5 5h-2z"/></svg><span class="button-label">עריכת מערכת</span></button>
       <button id="manageButton" class="ghost" type="button" data-label="ניהול"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-3.5 3-5.5 7-5.5s7 2 7 5.5M18 8v6M15 11h6"/></svg><span class="button-label">ניהול</span></button>
+      <button id="usersButton" class="ghost admin-only" type="button" data-label="משתמשים" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg><span class="button-label">משתמשים</span></button>
       <span class="help-wrap">
         <button id="helpButton" class="ghost" type="button" title="עזרה: מדריך וסרטון הדרכה"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="M9.3 9.2a2.8 2.8 0 0 1 5.4 1c0 1.9-2.7 2.5-2.7 4"/><circle cx="12" cy="17.4" r=".6" fill="currentColor"/></svg><span class="button-label">עזרה</span></button>
         <span id="helpHint" class="help-hint no-print" role="status" hidden>
@@ -414,11 +473,13 @@
       <section id="studentTab" class="tab-panel"></section>
       <section id="manageStudentsTab" class="tab-panel" hidden></section>
       <section id="editScheduleTab" class="tab-panel" hidden></section>
+      <section id="usersTab" class="tab-panel" hidden></section>
     </main>
   </div>
 
   <div id="pickerBackdrop" class="picker-backdrop no-print" hidden></div>
   <div id="helpBackdrop" class="help-backdrop no-print" hidden></div>
+  <div id="formDialog" class="help-dialog form-dialog no-print" role="dialog" aria-modal="true" aria-labelledby="formDialogTitle" hidden></div>
   <div id="helpDialog" class="help-dialog no-print" role="dialog" aria-modal="true" aria-labelledby="helpTitle" hidden>
     <div class="help-head">
       <div>
@@ -506,20 +567,12 @@
 
   // כתובת השרת (Apps Script). משמשת כשהדף מתארח מחוץ לגוגל.
   // לעדכן יחד עם APP_VERSION בשרת בכל פרסום: דף ישן שנשאר פתוח יטען את עצמו מחדש
-  const APP_VERSION = '33';
+  const APP_VERSION = '34';
 
   const API_URL = 'https://script.google.com/macros/s/AKfycbymgjTRo7iOJHNDQDveLg9R0ZqGmqDgYFI1y6GMTZS_99zg70F6D56KES63ZXQUWJe45Q/exec';
 
   function callServer(functionName, ...functionArguments) {
-    // בתוך גוגל: הדרך הרגילה
-    if (window.google && google.script && google.script.run) {
-      return new Promise((resolve, reject) => {
-        google.script.run
-          .withSuccessHandler(resolve)
-          .withFailureHandler(reject)[functionName](...functionArguments);
-      });
-    }
-    // מחוץ לגוגל: בקשה ישירה. text/plain כדי שהדפדפן לא ישלח בקשת בדיקה מקדימה שגוגל לא עונה עליה.
+    // בקשה ישירה לשרת (doPost). text/plain כדי שהדפדפן לא ישלח בקשת בדיקה מקדימה שגוגל לא עונה עליה.
     return fetch(API_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -567,54 +620,168 @@
 
   // ─────────────── התחברות ───────────────
 
-  async function handleLoginSubmit(event) {
-    event.preventDefault();
-    const loginMessage = document.getElementById('loginMessage');
-    const loginButton = document.getElementById('loginButton');
-    loginMessage.textContent = '';
-    loginButton.disabled = true;
+  // שלבי הכניסה: סיסמה ← קוד מהאימייל ← (בכניסה ראשונה) סיסמה חדשה.
+  // הקוד עצמו אף פעם לא מגיע לדפדפן; הדפדפן מחזיק רק אסימון זמני לשלב הבא.
+  let pendingLoginToken = null;
+  let pendingPasswordChangeToken = null;
+  let resendTimer = null;
+
+  function showLoginStep(stepId) {
+    ['loginForm', 'codeForm', 'newPasswordForm'].forEach(formId => {
+      document.getElementById(formId).hidden = formId !== stepId;
+    });
+    const firstInput = document.querySelector('#' + stepId + ' input');
+    if (firstInput) { setTimeout(() => firstInput.focus(), 50); }
+  }
+
+  function setLoginMessage(message) {
+    document.getElementById('loginMessage').textContent = message || '';
+  }
+
+  /** מריץ שלב כניסה עם אנימציית ההמתנה: ספינר בכפתור, פס התקדמות בראש הכרטיס וטקסט שמתחלף. */
+  async function runLoginStep(button, waitingTexts, action) {
     const loginCard = document.getElementById('loginView');
-    const loginInputs = loginCard.querySelectorAll('input');
-    const showLoginStep = text => {
-      loginButton.replaceChildren(element('span', { className: 'btn-spinner' }), element('span', { text: text }));
+    const inputs = loginCard.querySelectorAll('input');
+    const originalText = button.textContent;
+    const showWaiting = text => {
+      button.replaceChildren(element('span', { className: 'btn-spinner' }), element('span', { text: text }));
     };
+    setLoginMessage('');
+    button.disabled = true;
     loginCard.classList.add('is-loading');
     loginCard.setAttribute('aria-busy', 'true');
-    loginInputs.forEach(input => { input.readOnly = true; });
-    showLoginStep('מתחבר…');
-    // הכניסה לוקחת כמה שניות: מחליפים את הטקסט כדי שיהיה ברור שמשהו קורה
-    const loginStepTimers = [
-      setTimeout(() => showLoginStep('בודק את הפרטים…'), 1500),
-      setTimeout(() => showLoginStep('טוען את המערכות…'), 3500),
-      setTimeout(() => showLoginStep('עוד רגע…'), 7500)
-    ];
+    inputs.forEach(input => { input.readOnly = true; });
+    showWaiting(waitingTexts[0]);
+    // השלבים לוקחים כמה שניות: מחליפים את הטקסט כדי שיהיה ברור שמשהו קורה
+    const timers = waitingTexts.slice(1).map((text, index) => setTimeout(() => showWaiting(text), [1500, 3500, 7500][index]));
     try {
-      const loginResult = await callServer(
-        'login',
-        document.getElementById('usernameInput').value,
-        document.getElementById('passwordInput').value
-      );
-      sessionToken = loginResult.sessionToken;
-      storeToken(sessionToken);
-      document.getElementById('passwordInput').value = '';
-      if (loginResult.data) {
-        applyData(loginResult.data);
-        document.getElementById('loginView').hidden = true;
-        document.getElementById('applicationView').hidden = false;
-        maybeShowHelpHint();
-      } else {
-        await loadData();
-      }
+      await action();
     } catch (error) {
-      loginMessage.textContent = errorText(error);
+      setLoginMessage(errorText(error));
     } finally {
-      loginStepTimers.forEach(clearTimeout);
+      timers.forEach(clearTimeout);
       loginCard.classList.remove('is-loading');
       loginCard.removeAttribute('aria-busy');
-      loginInputs.forEach(input => { input.readOnly = false; });
-      loginButton.disabled = false;
-      loginButton.textContent = 'כניסה';
+      inputs.forEach(input => { input.readOnly = false; });
+      button.disabled = false;
+      button.textContent = originalText;
     }
+  }
+
+  function enterApplication(loginResult) {
+    pendingLoginToken = null;
+    pendingPasswordChangeToken = null;
+    sessionToken = loginResult.sessionToken;
+    storeToken(sessionToken);
+    ['passwordInput', 'codeInput', 'newPasswordInput', 'newPasswordRepeatInput'].forEach(inputId => {
+      document.getElementById(inputId).value = '';
+    });
+    showLoginStep('loginForm');
+    applyData(loginResult.data);
+    document.getElementById('loginView').hidden = true;
+    document.getElementById('applicationView').hidden = false;
+    maybeShowHelpHint();
+  }
+
+  function handleLoginResult(result) {
+    if (result.step === 'code') {
+      pendingLoginToken = result.loginToken;
+      document.getElementById('codeEmailHint').textContent = result.emailHint || '';
+      document.getElementById('passwordInput').value = '';
+      document.getElementById('codeInput').value = '';
+      showLoginStep('codeForm');
+      startResendCountdown(60);
+    } else if (result.step === 'changePassword') {
+      pendingLoginToken = null;
+      pendingPasswordChangeToken = result.passwordChangeToken;
+      showLoginStep('newPasswordForm');
+    } else if (result.step === 'done') {
+      enterApplication(result);
+    }
+  }
+
+  function startResendCountdown(seconds) {
+    const resendButton = document.getElementById('resendCodeButton');
+    clearInterval(resendTimer);
+    let secondsLeft = seconds;
+    const update = () => {
+      resendButton.disabled = secondsLeft > 0;
+      resendButton.textContent = secondsLeft > 0 ? 'קוד חדש בעוד ' + secondsLeft + ' שניות' : 'שליחת קוד חדש';
+      secondsLeft -= 1;
+      if (secondsLeft < 0) { clearInterval(resendTimer); }
+    };
+    update();
+    resendTimer = setInterval(update, 1000);
+  }
+
+  function restartLogin(message) {
+    pendingLoginToken = null;
+    pendingPasswordChangeToken = null;
+    clearInterval(resendTimer);
+    showLoginStep('loginForm');
+    setLoginMessage(message || '');
+  }
+
+  /** שגיאה שאומרת שצריך להתחיל מההתחלה (תוקף פג או נעילה). */
+  function mustRestartLogin(message) {
+    return /יש להתחיל שוב|נעול|נשלחו כבר/.test(message);
+  }
+
+  async function handleLoginSubmit(event) {
+    event.preventDefault();
+    await runLoginStep(document.getElementById('loginButton'), ['מתחבר…', 'בודק את הפרטים…', 'שולח קוד לאימייל…', 'עוד רגע…'], async () => {
+      const result = await callServer('login', document.getElementById('usernameInput').value.trim(), document.getElementById('passwordInput').value);
+      handleLoginResult(result);
+    });
+  }
+
+  async function handleCodeSubmit(event) {
+    event.preventDefault();
+    const code = document.getElementById('codeInput').value.replace(/\s+/g, '');
+    if (!/^\d{6}$/.test(code)) {
+      setLoginMessage('הקוד צריך להיות 6 ספרות.');
+      return;
+    }
+    await runLoginStep(document.getElementById('codeButton'), ['בודק את הקוד…', 'טוען את המערכות…', 'עוד רגע…'], async () => {
+      try {
+        handleLoginResult(await callServer('verifyLoginCode', pendingLoginToken, code));
+      } catch (error) {
+        document.getElementById('codeInput').value = '';
+        if (mustRestartLogin(errorText(error))) { restartLogin(errorText(error)); return; }
+        throw error;
+      }
+    });
+  }
+
+  async function handleResendCode() {
+    const resendButton = document.getElementById('resendCodeButton');
+    resendButton.disabled = true;
+    setLoginMessage('');
+    try {
+      const result = await callServer('resendLoginCode', pendingLoginToken);
+      document.getElementById('codeEmailHint').textContent = result.emailHint || '';
+      showStatus('נשלח קוד חדש לאימייל.', 'success');
+      startResendCountdown(60);
+    } catch (error) {
+      if (mustRestartLogin(errorText(error))) { restartLogin(errorText(error)); return; }
+      setLoginMessage(errorText(error));
+      resendButton.disabled = false;
+    }
+  }
+
+  async function handleNewPasswordSubmit(event) {
+    event.preventDefault();
+    const newPassword = document.getElementById('newPasswordInput').value;
+    if (newPassword.length < 10) { setLoginMessage('הסיסמה צריכה להיות באורך 10 תווים לפחות.'); return; }
+    if (newPassword !== document.getElementById('newPasswordRepeatInput').value) { setLoginMessage('שתי הסיסמאות לא זהות.'); return; }
+    await runLoginStep(document.getElementById('newPasswordButton'), ['שומר את הסיסמה…', 'טוען את המערכות…', 'עוד רגע…'], async () => {
+      try {
+        handleLoginResult(await callServer('completePasswordChange', pendingPasswordChangeToken, newPassword));
+      } catch (error) {
+        if (mustRestartLogin(errorText(error))) { restartLogin(errorText(error)); return; }
+        throw error;
+      }
+    });
   }
 
   // ─────────────── עזרה ───────────────
@@ -660,18 +827,21 @@
 
   document.getElementById('helpButton').addEventListener('click', openHelp);
   document.getElementById('helpClose').addEventListener('click', closeHelp);
-  document.getElementById('helpBackdrop').addEventListener('click', closeHelp);
+  document.getElementById('helpBackdrop').addEventListener('click', () => { closeHelp(); closeFormDialog(); });
   document.getElementById('helpHintClose').addEventListener('click', markHelpSeen);
-  document.addEventListener('keydown', event => { if (event.key === 'Escape') { closeHelp(); } });
+  document.addEventListener('keydown', event => { if (event.key === 'Escape') { closeHelp(); closeFormDialog(); } });
 
   function showLogin(message) {
     sessionToken = null;
     applicationData = null;
     storeToken(null);
     closeHelp();
+    closeFormDialog();
     document.getElementById('applicationView').hidden = true;
     document.getElementById('loginView').hidden = false;
-    document.getElementById('loginMessage').textContent = message || '';
+    restartLogin(message);
+    if (activeTabId === 'usersTab') { activeTabId = 'studentTab'; }
+    usersPanelData = null;
   }
 
   async function handleLogout() {
@@ -728,7 +898,7 @@
 
   /** אם בשרת יש גרסה חדשה יותר של הדף, טוענים מחדש (פעם אחת לכל גרסה). ההתחברות נשמרת. */
   function reloadIfOutdated(serverVersion) {
-    if (!serverVersion || serverVersion === APP_VERSION || (window.google && google.script && google.script.run)) { return false; }
+    if (!serverVersion || serverVersion === APP_VERSION) { return false; }
     try {
       if (window.sessionStorage.getItem('reloadedForVersion') === serverVersion) { return false; }
       window.sessionStorage.setItem('reloadedForVersion', serverVersion);
@@ -745,8 +915,18 @@
     const teacherNameLabel = document.getElementById('teacherNameLabel');
     teacherNameLabel.textContent = data.teacher.displayName;
     teacherNameLabel.setAttribute('data-initial', initials(data.teacher.displayName));
+    // התפקיד נבדק בשרת בכל פעולה; כאן רק מסתירים כפתורים שהמשתמש לא יכול להשתמש בהם
+    const administrator = isAdministrator();
+    document.getElementById('editScheduleButton').hidden = !administrator;
+    document.getElementById('usersButton').hidden = !administrator;
+    document.getElementById('manageButton').setAttribute('data-label', administrator ? 'ניהול' : 'תלמידים');
+    if (!administrator && (activeTabId === 'editScheduleTab' || activeTabId === 'usersTab')) { activeTabId = 'studentTab'; }
     document.getElementById('closedBanner').hidden = data.assignmentOpen;
     renderActiveTab();
+  }
+
+  function isAdministrator() {
+    return Boolean(applicationData && applicationData.teacher && applicationData.teacher.role === 'admin');
   }
 
   function buildIndexes(data) {
@@ -1441,11 +1621,16 @@
 
   function renderManageStudentsTab() {
     const container = document.getElementById('manageStudentsTab');
+    const administrator = isAdministrator();
     container.replaceChildren(element('div', { className: 'section-heading' }, [
-      element('h2', { text: 'ניהול: כיתות, תלמידים ושיעורים מיוחדים' }),
+      element('h2', { text: administrator ? 'ניהול: כיתות, תלמידים ושיעורים מיוחדים' : 'הוספת תלמידים' }),
       element('button', { type: 'button', className: 'secondary', text: 'חזרה למערכת השעות', onClick: () => showTab('studentTab') })
     ]));
-    container.append(buildClassesCard(), buildLessonCatalogCard());
+    if (administrator) {
+      container.append(buildClassesCard(), buildLessonCatalogCard());
+    } else if (applicationData.classes.length === 0) {
+      container.append(element('p', { className: 'empty', text: 'עדיין אין כיתות. מנהל המערכת צריך להוסיף אותן.' }));
+    }
     if (applicationData.classes.length === 0) {
       return;
     }
@@ -1480,7 +1665,7 @@
               element('span', { className: 'avatar', style: '--hue: ' + hueFor(student.studentId + student.studentName), text: initials(student.studentName) }),
               element('span', {}, [student.studentName, assignmentCount > 0 ? element('span', { className: 'secondary-text', text: ' · ' + assignmentCount + ' שיבוצים' }) : null])
             ]),
-            element('button', {
+            !administrator ? null : element('button', {
               type: 'button', className: 'danger', text: 'מחיקה',
               onClick: () => {
                 const warning = assignmentCount > 0 ? '\nגם ' + assignmentCount + ' השיבוצים שלו/ה יימחקו.' : '';
@@ -1682,6 +1867,289 @@
 
   // ─────────────── ניווט ───────────────
 
+  // ─────────────── משתמשים ויומן פעילות (מנהל בלבד) ───────────────
+  // השרת בודק בכל בקשה שהמשתמש מנהל. מורה שינסה את הפעולות האלה יקבל "אין לך הרשאה".
+
+  let usersPanelData = null;
+  let usersPanelLoading = false;
+  let activityLogFilter = '';
+
+  /** פעולה של מסך המשתמשים: מחזירה את מה שהשרת שלח, או null אם נכשלה (ההודעה כבר הוצגה). */
+  async function runUsersAction(functionName, functionArguments) {
+    setBusy(true);
+    try {
+      return await callServer(functionName, sessionToken, ...functionArguments);
+    } catch (error) {
+      if (isSessionExpired(error)) { showLogin('החיבור הסתיים. יש להתחבר מחדש.'); }
+      else { showStatus(errorText(error), 'error'); }
+      return null;
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function loadUsersPanel() {
+    if (usersPanelLoading) { return; }
+    usersPanelLoading = true;
+    try {
+      const [usersResult, logResult] = await Promise.all([
+        callServer('listUsers', sessionToken),
+        callServer('getActivityLog', sessionToken)
+      ]);
+      usersPanelData = { users: usersResult.users, entries: logResult.entries };
+    } catch (error) {
+      if (isSessionExpired(error)) { usersPanelLoading = false; showLogin('החיבור הסתיים. יש להתחבר מחדש.'); return; }
+      usersPanelData = { users: [], entries: [], error: errorText(error) };
+    }
+    usersPanelLoading = false;
+    if (activeTabId === 'usersTab') { renderUsersTab(); }
+  }
+
+  async function refreshActivityLog() {
+    const result = await runUsersAction('getActivityLog', []);
+    if (result && usersPanelData) { usersPanelData.entries = result.entries; renderUsersTab(); }
+  }
+
+  function applyUsersResult(result) {
+    if (!result) { return; }
+    usersPanelData.users = result.users;
+    renderUsersTab();
+    refreshActivityLog();
+  }
+
+  function roleLabel(role) {
+    return role === 'admin' ? 'מנהל' : 'מורה';
+  }
+
+  function renderUsersTab() {
+    const container = document.getElementById('usersTab');
+    container.replaceChildren(element('div', { className: 'section-heading' }, [
+      element('h2', { text: 'משתמשים ויומן פעילות' }),
+      element('button', { type: 'button', className: 'secondary', text: 'חזרה למערכת השעות', onClick: () => showTab('studentTab') })
+    ]));
+    if (!usersPanelData) {
+      container.append(element('div', { className: 'card' }, [element('p', { className: 'empty', text: 'טוען…' })]));
+      loadUsersPanel();
+      return;
+    }
+    if (usersPanelData.error) {
+      container.append(element('div', { className: 'card' }, [element('p', { className: 'error', text: usersPanelData.error })]));
+      return;
+    }
+    container.append(buildNewUserCard(), buildUsersCard(), buildActivityLogCard());
+  }
+
+  function buildNewUserCard() {
+    const usernameInput = element('input', { type: 'text', required: 'required', autocapitalize: 'none', spellcheck: 'false', maxlength: '30', dir: 'ltr', placeholder: 'למשל: dana.c' });
+    const fullNameInput = element('input', { type: 'text', required: 'required', maxlength: '60' });
+    const emailInput = element('input', { type: 'email', required: 'required', maxlength: '120', dir: 'ltr' });
+    const roleChoice = element('select', {}, [
+      element('option', { value: 'teacher', text: 'מורה' }),
+      element('option', { value: 'admin', text: 'מנהל' })
+    ]);
+    const form = element('form', {
+      className: 'new-user-form',
+      onSubmit: async event => {
+        event.preventDefault();
+        const result = await runUsersAction('createUser', [{
+          username: usernameInput.value.trim(), fullName: fullNameInput.value.trim(), email: emailInput.value.trim(), role: roleChoice.value
+        }]);
+        if (result) {
+          applyUsersResult(result);
+          showTemporaryPassword(result.username, result.temporaryPassword, true);
+        }
+      }
+    }, [
+      element('label', {}, ['שם משתמש', usernameInput]),
+      element('label', {}, ['שם מלא', fullNameInput]),
+      element('label', {}, ['אימייל (לקוד הכניסה)', emailInput]),
+      element('label', {}, ['תפקיד', roleChoice]),
+      element('button', { type: 'submit', text: 'הוספת משתמש' })
+    ]);
+    return element('div', { className: 'card' }, [
+      element('h2', { text: 'משתמש חדש' }),
+      element('p', { className: 'secondary-text', text: 'המשתמש יקבל סיסמה זמנית שתוצג כאן פעם אחת. בכניסה הראשונה הוא יקבל קוד באימייל ויבחר סיסמה משלו. מורה יכול להוסיף תלמידים ולשבץ; מנהל יכול גם למחוק תלמידים, לערוך מערכת ולנהל משתמשים.' }),
+      form
+    ]);
+  }
+
+  function buildUsersCard() {
+    const rows = usersPanelData.users.map(user => {
+      const tags = [
+        element('span', { className: 'tag' + (user.role === 'admin' ? ' admin' : ''), text: roleLabel(user.role) }),
+        user.status === 'blocked' ? element('span', { className: 'tag blocked', text: 'חסום' }) : null,
+        user.lockedOut ? element('span', { className: 'tag blocked', text: 'נעול ל-15 דקות' }) : null,
+        user.needsPasswordReset ? element('span', { className: 'tag warning', text: 'צריך איפוס סיסמה' }) : null,
+        !user.needsPasswordReset && user.mustChangePassword ? element('span', { className: 'tag warning', text: 'ממתין לכניסה ראשונה' }) : null,
+        !user.email ? element('span', { className: 'tag warning', text: 'אין אימייל' }) : null,
+        user.isCurrentUser ? element('span', { className: 'tag self', text: 'זה את/ה' }) : null
+      ];
+      const actions = [
+        element('button', { type: 'button', className: 'secondary', text: 'עריכה', onClick: () => openEditUserDialog(user) }),
+        element('button', { type: 'button', className: 'secondary', text: 'איפוס סיסמה', onClick: async () => {
+          if (!window.confirm('לאפס את הסיסמה של ' + user.fullName + '?\nהמשתמש ינותק מיד ויקבל סיסמה זמנית חדשה.')) { return; }
+          const result = await runUsersAction('resetUserPassword', [user.username]);
+          if (result) { applyUsersResult(result); showTemporaryPassword(result.username, result.temporaryPassword, false); }
+        } }),
+        user.isCurrentUser ? null : (user.status === 'blocked'
+          ? element('button', { type: 'button', className: 'secondary', text: 'ביטול חסימה', onClick: async () => {
+              applyUsersResult(await runUsersAction('setUserBlocked', [user.username, false]));
+            } })
+          : element('button', { type: 'button', className: 'danger', text: 'חסימה', onClick: async () => {
+              if (!window.confirm('לחסום את ' + user.fullName + '?\nהמשתמש ינותק מיד ולא יוכל להיכנס עד שתבטלו את החסימה.')) { return; }
+              applyUsersResult(await runUsersAction('setUserBlocked', [user.username, true]));
+            } }))
+      ];
+      return element('tr', { 'data-username': user.username }, [
+        element('td', { className: 'user-cell' }, [element('b', { text: user.fullName }), element('span', { dir: 'ltr', text: user.username })]),
+        element('td', { dir: 'ltr', text: user.email || '—' }),
+        element('td', {}, tags),
+        element('td', { className: 'log-time', text: user.lastLoginAt || '—' }),
+        element('td', {}, [element('div', { className: 'user-actions' }, actions)])
+      ]);
+    });
+    return element('div', { className: 'card' }, [
+      element('h2', { text: 'משתמשים (' + usersPanelData.users.length + ')' }),
+      element('div', { className: 'table-scroll' }, [element('table', { className: 'users-table', id: 'usersTable' }, [
+        element('thead', {}, [element('tr', {}, ['שם', 'אימייל', 'מצב', 'כניסה אחרונה', ''].map(text => element('th', { text: text })))]),
+        element('tbody', {}, rows)
+      ])])
+    ]);
+  }
+
+  function buildActivityLogCard() {
+    const filterInput = element('input', { type: 'search', placeholder: 'חיפוש ביומן…', value: activityLogFilter, 'aria-label': 'חיפוש ביומן' });
+    const tableBody = element('tbody');
+    const fillRows = () => {
+      const filter = activityLogFilter.trim();
+      const entries = usersPanelData.entries.filter(entry => !filter ||
+        [entry.time, entry.username, entry.action, entry.details].join(' ').indexOf(filter) !== -1);
+      tableBody.replaceChildren(...(entries.length === 0
+        ? [element('tr', {}, [element('td', { colspan: '4', className: 'empty', text: 'אין רשומות.' })])]
+        : entries.map(entry => element('tr', {}, [
+            element('td', { className: 'log-time', text: entry.time }),
+            element('td', { dir: 'ltr', text: entry.username }),
+            element('td', { text: entry.action }),
+            element('td', { text: entry.details })
+          ]))));
+    };
+    filterInput.addEventListener('input', () => { activityLogFilter = filterInput.value; fillRows(); });
+    fillRows();
+    return element('div', { className: 'card' }, [
+      element('h2', { text: 'יומן פעילות' }),
+      element('div', { className: 'log-toolbar' }, [
+        filterInput,
+        element('button', { type: 'button', className: 'secondary', text: 'רענון', onClick: refreshActivityLog }),
+        element('span', { className: 'secondary-text', text: 'מוצגות 300 הפעולות האחרונות. היומן המלא נמצא בלשונית ActivityLog בגיליון.' })
+      ]),
+      element('div', { className: 'table-scroll' }, [element('table', { className: 'log-table', id: 'activityLogTable' }, [
+        element('thead', {}, [element('tr', {}, ['זמן', 'משתמש', 'פעולה', 'פרטים'].map(text => element('th', { text: text })))]),
+        tableBody
+      ])])
+    ]);
+  }
+
+  // ─────────────── חלון טופס (עריכת משתמש, סיסמה זמנית, החלפת סיסמה) ───────────────
+
+  function openFormDialog(title, children) {
+    const dialog = document.getElementById('formDialog');
+    dialog.replaceChildren(
+      element('div', { className: 'help-head' }, [
+        element('h2', { id: 'formDialogTitle', text: title }),
+        element('button', { type: 'button', className: 'ghost icon-only help-close', 'aria-label': 'סגירה', text: '✕', onClick: closeFormDialog })
+      ]),
+      ...children
+    );
+    document.getElementById('helpBackdrop').hidden = false;
+    dialog.hidden = false;
+    const firstInput = dialog.querySelector('input, select, button.primary-action');
+    if (firstInput) { setTimeout(() => firstInput.focus(), 50); }
+  }
+
+  function closeFormDialog() {
+    const dialog = document.getElementById('formDialog');
+    if (dialog.hidden) { return; }
+    dialog.hidden = true;
+    dialog.replaceChildren();
+    if (document.getElementById('helpDialog').hidden) { document.getElementById('helpBackdrop').hidden = true; }
+  }
+
+  /** הסיסמה הזמנית מוצגת פעם אחת: היא לא נשמרת בשרת וגם לא בדפדפן. */
+  function showTemporaryPassword(username, temporaryPassword, isNewUser) {
+    const copyButton = element('button', { type: 'button', className: 'secondary', text: 'העתקה', onClick: async () => {
+      try { await navigator.clipboard.writeText(temporaryPassword); copyButton.textContent = 'הועתק ✓'; } catch (error) { copyButton.textContent = 'סמנו והעתיקו ידנית'; }
+    } });
+    openFormDialog(isNewUser ? 'המשתמש נוצר' : 'הסיסמה אופסה', [
+      element('p', {}, ['שם משתמש: ', element('b', { dir: 'ltr', text: username })]),
+      element('div', { className: 'secret-box' }, [element('span', { className: 'secret-value', id: 'temporaryPasswordValue', text: temporaryPassword }), copyButton]),
+      element('p', { className: 'dialog-warning', text: 'הסיסמה הזמנית מוצגת עכשיו בלבד. מסרו אותה למשתמש באופן אישי (לא באותו אימייל שאליו נשלח הקוד). בכניסה הראשונה יישלח אליו קוד לאימייל, ואז הוא יבחר סיסמה משלו.' }),
+      element('div', { className: 'dialog-actions' }, [element('button', { type: 'button', className: 'primary-action', text: 'סגירה', onClick: closeFormDialog })])
+    ]);
+  }
+
+  function openEditUserDialog(user) {
+    const fullNameInput = element('input', { type: 'text', required: 'required', maxlength: '60', value: user.fullName });
+    const emailInput = element('input', { type: 'email', required: 'required', maxlength: '120', dir: 'ltr', value: user.email });
+    const roleChoice = element('select', { disabled: user.isCurrentUser }, [
+      element('option', { value: 'teacher', text: 'מורה', selected: user.role !== 'admin' }),
+      element('option', { value: 'admin', text: 'מנהל', selected: user.role === 'admin' })
+    ]);
+    openFormDialog('עריכת משתמש: ' + user.username, [
+      element('form', { onSubmit: async event => {
+        event.preventDefault();
+        const result = await runUsersAction('updateUser', [user.username, { fullName: fullNameInput.value.trim(), email: emailInput.value.trim(), role: roleChoice.value }]);
+        if (result) { closeFormDialog(); applyUsersResult(result); showStatus('הפרטים נשמרו.', 'success'); }
+      } }, [
+        element('label', {}, ['שם מלא', fullNameInput]),
+        element('label', {}, ['אימייל (לקוד הכניסה)', emailInput]),
+        element('label', {}, ['תפקיד', roleChoice]),
+        user.isCurrentUser ? element('p', { className: 'secondary-text', text: 'אי אפשר להוריד את עצמך מתפקיד מנהל. מנהל אחר יכול לעשות זאת.' }) : null,
+        element('p', { className: 'secondary-text', text: 'שינוי אימייל או תפקיד מנתק את המשתמש, והוא יתחבר מחדש.' }),
+        element('div', { className: 'dialog-actions' }, [
+          element('button', { type: 'submit', text: 'שמירה' }),
+          element('button', { type: 'button', className: 'secondary', text: 'ביטול', onClick: closeFormDialog })
+        ])
+      ])
+    ]);
+  }
+
+  function openChangePasswordDialog() {
+    const currentInput = element('input', { type: 'password', required: 'required', autocomplete: 'current-password', maxlength: '200' });
+    const newInput = element('input', { type: 'password', required: 'required', autocomplete: 'new-password', minlength: '10', maxlength: '200' });
+    const repeatInput = element('input', { type: 'password', required: 'required', autocomplete: 'new-password', minlength: '10', maxlength: '200' });
+    const message = element('p', { className: 'error', role: 'alert' });
+    openFormDialog('החלפת סיסמה', [
+      element('form', { onSubmit: async event => {
+        event.preventDefault();
+        message.textContent = '';
+        if (newInput.value !== repeatInput.value) { message.textContent = 'שתי הסיסמאות החדשות לא זהות.'; return; }
+        setBusy(true);
+        try {
+          const result = await callServer('changeOwnPassword', sessionToken, currentInput.value, newInput.value);
+          sessionToken = result.sessionToken;
+          storeToken(sessionToken);
+          closeFormDialog();
+          showStatus('הסיסמה הוחלפה. חיבורים אחרים שלך נותקו.', 'success');
+        } catch (error) {
+          if (isSessionExpired(error)) { showLogin('החיבור הסתיים. יש להתחבר מחדש.'); return; }
+          message.textContent = errorText(error);
+        } finally {
+          setBusy(false);
+        }
+      } }, [
+        element('label', {}, ['הסיסמה הנוכחית', currentInput]),
+        element('label', {}, ['סיסמה חדשה', newInput]),
+        element('label', {}, ['שוב, לאימות', repeatInput]),
+        element('p', { className: 'password-rules', text: 'לפחות 10 תווים. בלי שם המשתמש.' }),
+        message,
+        element('div', { className: 'dialog-actions' }, [
+          element('button', { type: 'submit', text: 'החלפה' }),
+          element('button', { type: 'button', className: 'secondary', text: 'ביטול', onClick: closeFormDialog })
+        ])
+      ])
+    ]);
+  }
+
   function renderActiveTab() {
     if (!applicationData) { return; }
     closeSlotPicker();
@@ -1695,15 +2163,17 @@
     if (activeTabId === 'studentTab') { renderStudentTab(); }
     if (activeTabId === 'manageStudentsTab') { renderManageStudentsTab(); }
     if (activeTabId === 'editScheduleTab') { renderEditScheduleTab(); }
+    if (activeTabId === 'usersTab') { renderUsersTab(); }
   }
 
   function showTab(tabId) {
     if (activeTabId === 'editScheduleTab' && tabId !== 'editScheduleTab' && !confirmDiscardDraft()) { return; }
+    if (tabId === 'usersTab' && activeTabId !== 'usersTab') { usersPanelData = null; }
     activeTabId = tabId;
     renderActiveTab();
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
-  const TAB_BUTTONS = [['manageButton', 'manageStudentsTab'], ['editScheduleButton', 'editScheduleTab']];
+  const TAB_BUTTONS = [['manageButton', 'manageStudentsTab'], ['editScheduleButton', 'editScheduleTab'], ['usersButton', 'usersTab']];
   TAB_BUTTONS.forEach(([buttonId, tabId]) => {
     document.getElementById(buttonId).addEventListener('click', () => showTab(activeTabId === tabId ? 'studentTab' : tabId));
   });
@@ -1711,6 +2181,11 @@
     if (scheduleDraft && draftChangeCount() > 0) { event.preventDefault(); event.returnValue = ''; }
   });
   document.getElementById('loginForm').addEventListener('submit', handleLoginSubmit);
+  document.getElementById('codeForm').addEventListener('submit', handleCodeSubmit);
+  document.getElementById('newPasswordForm').addEventListener('submit', handleNewPasswordSubmit);
+  document.getElementById('resendCodeButton').addEventListener('click', handleResendCode);
+  document.getElementById('restartLoginButton').addEventListener('click', () => restartLogin(''));
+  document.getElementById('teacherNameLabel').addEventListener('click', openChangePasswordDialog);
   document.getElementById('logoutButton').addEventListener('click', handleLogout);
   document.getElementById('refreshButton').addEventListener('click', () => runAction('getInitialData', [], 'הנתונים עודכנו.'));
 
